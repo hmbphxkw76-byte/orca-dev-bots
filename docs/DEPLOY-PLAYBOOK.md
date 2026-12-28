@@ -2,12 +2,14 @@
 
 从零把 orca-dev-bots 的 bot 骨架部署到 Orca，并用瘦适配器把外部执行者（如妙手 IDE）接入流水线，实现规划层与执行层完全解耦。本文来自 2026-12 的一次完整实战（1.planning → 3.plan 迁移 + 2.dev 对齐 + 四阶段 bot 组建 + tech-context-digest 解耦验证），所有命令可直接复制。
 
+> 命名约定：文中带数字的 bot 名（3.plan、2.dev、8-paw…）是那次部署自取的**实例名**，编号只是部署顺序，**不是流水线阶段号**（阶段表见 `docs/WORKFLOW.md`）。可复用段落一律用占位符 `<规划bot>`/`<适配器bot>`/`<执行bot>`；快照与证据段（§5、§8.2）保留实名。
+
 ## 0. 总览：三层架构
 
 ```text
-规划/路由层   3.plan（opencode2）      澄清→spec→拆解→派发→验收→台账；不碰代码
-适配层（可选）8-paw 瘦适配器           只派发/追踪/回传；协议封装在适配器内
-执行层       妙手 IDE / 2.dev worker   完全独立执行；与规划层唯一耦合点 = 交接单文本
+规划/路由层   <规划bot>（opencode2）    澄清→spec→拆解→派发→验收→台账；不碰代码
+适配层（可选）<适配器bot> 瘦适配器      只派发/追踪/回传；协议封装在适配器内
+执行层       外部 IDE / <执行bot>      完全独立执行；与规划层唯一耦合点 = 交接单文本
 ```
 
 原则（来自 `executor-adapter` 技能）：
@@ -25,18 +27,18 @@
 
 ## 2. 部署一个规划/角色 bot（标准流程）
 
-以规划 bot 为例（目标名 `3-plan`，或与 repo 骨架同名 `dev-bots`）：
+以规划 bot 为例（目标名 `<规划bot>`，自取名，编号非阶段号；或与 repo 骨架同名 `dev-bots`）：
 
 ```powershell
 # 1) 提卡（owner 在聊天里按 Create bot 后才真正创建；bot.json 由 Orca 写入）
-orca bot create --offer --name 3-plan --purpose '<一句话>' --does '<做什么>' --reports '<向谁汇报什么>' --agent opencode2 --json
+orca bot create --offer --name <规划bot> --purpose '<一句话>' --does '<做什么>' --reports '<向谁汇报什么>' --agent opencode2 --json
 
-# 2) owner 接受后，家目录 ~/.orca/bots/3-plan 生成；安装技能
+# 2) owner 接受后，家目录 ~/.orca/bots/<规划bot> 生成；安装技能
 #    首选 repo 脚本（骨架同名时）：
 cd <repo>
 .\install.ps1 -Bot dev-bots
 #    自定义名（骨架名 ≠ 家目录名）时，按 skills.yaml 手动复制：
-$repo='D:\文档\GitHub\orca-dev-bots'; $dst="$env:USERPROFILE\.orca\bots\3-plan\skills"
+$repo='D:\文档\GitHub\orca-dev-bots'; $dst="$env:USERPROFILE\.orca\bots\<规划bot>\skills"
 foreach ($ref in @('mattpocock/to-spec','local/bot-handoff-protocol')) {   # ← 换成该 bot 的清单
   $s,$n = $ref.Split('/')
   $src = if ($s -eq 'local') { Get-ChildItem "$repo\shared\skills\local" -Recurse -Directory |
@@ -51,7 +53,7 @@ foreach ($ref in @('mattpocock/to-spec','local/bot-handoff-protocol')) {   # ←
 铁律：
 
 - **每个技能目录必须写 `.installed-from`**（内容 = `source/name`），否则 `-Prune` 会把它当外来物跳过。
-- **SOUL.md 写全量版**：不要手写精简版。骨架 `bots/<name>/SOUL.md` 已含职责/技能路由/证据标准/兜底规则/Never，复制后只做两处适配：bot 名与实例名（如 product-bots → 3.plan）、Orca 协作模式段落（仓库改动由 worker 执行）。SOUL 里同时写明禁改 `.claude/skills`、`.agents/skills`（Orca 会替换家目录文件）。
+- **SOUL.md 写全量版**：不要手写精简版。骨架 `bots/<name>/SOUL.md` 已含职责/技能路由/证据标准/兜底规则/Never，复制后只做两处适配：bot 名与实例名（骨架名 → 实例名，如 product-bots → `<规划bot>`）、Orca 协作模式段落（仓库改动由 worker 执行）。SOUL 里同时写明禁改 `.claude/skills`、`.agents/skills`（Orca 会替换家目录文件）。
 - **MEMORY.md 只放事实**：技能来源、迁移记录、姊妹 bot 列表；状态一律进 Items（`bot-handoff-protocol` 明令禁止把状态写进 MEMORY.md）。
 - **memory/projects.md = 实例映射表**：阶段骨架 ↔ 实际 bot 的映射 + 项目路由表（列：项目/仓库路径/执行者/方式 `direct` 或 `adapter:<名>`）。
 
@@ -64,10 +66,10 @@ foreach ($ref in @('mattpocock/to-spec','local/bot-handoff-protocol')) {   # ←
 orca agent installed          # 只有 opencode2 → paw 走适配器，不走 worker-start
 
 # 2) 建瘦适配器 bot（卡片段与 executor-adapter 迷你骨架一致）
-orca bot create --offer --name 8-paw --purpose '<项目> 对 <执行者> 的瘦适配器：只做任务派发、会话追踪与结果回传，不执行仓库工作' --agent opencode2 --json
+orca bot create --offer --name <适配器bot> --purpose '<项目> 对 <执行者> 的瘦适配器：只做任务派发、会话追踪与结果回传，不执行仓库工作' --agent opencode2 --json
 
 # 3) owner 接受后装 3 技能 + 写 SOUL 绑定
-.\install.ps1 -Bot 8-paw   # skills.yaml: bot-handoff-protocol / status-brief / executor-adapter
+.\install.ps1 -Bot <适配器bot>   # skills.yaml: bot-handoff-protocol / status-brief / executor-adapter
 ```
 
 适配器 SOUL 必含四段（模板见 `executor-adapter` 技能的迷你骨架）：
@@ -77,9 +79,9 @@ orca bot create --offer --name 8-paw --purpose '<项目> 对 <执行者> 的瘦�
 3. **状态外置**：派发后 Item 置 waiting → 定时 automation 做 precheck（执行者结果非 null 才唤醒）→ 回显后标 done 并**删除 automation**，不留悬挂定时器。
 4. **门禁**：需 owner 确认的先请示再续接原会话；内部 gate（特定错误码）不得自动重发。
 
-路由表登记一行：`| tech-context-digest | D:/文档/GitHub/tech-context-digest | 8-paw → 妙手 IDE | adapter:8-paw |`
+路由表登记一行（列：项目/仓库路径/执行者/方式）：`| <项目名> | <仓库绝对路径> | <适配器bot> → <执行者> | adapter:<适配器bot> |`（本环境实例见各 bot 家目录 `memory/projects.md`）
 
-端到端验证闭环（done 定义）：一次任务走完 `3.plan 交接单 → 8-paw 派发 → 妙手独立执行 → 结果回传 → 3.plan 按验收标准闭环`。
+端到端验证闭环（done 定义）：一次任务走完 `<规划bot> 交接单 → <适配器bot> 派发 → 执行者独立执行 → 结果回传 → <规划bot> 按验收标准闭环`。
 
 ## 4. 对齐审计清单（改 repo 或部署后跑一遍）
 
@@ -124,7 +126,7 @@ orca bot create --offer --name 8-paw --purpose '<项目> 对 <执行者> 的瘦�
 ```powershell
 # A. 骨架同名安装（SOUL/MEMORY/skills 一步到位；不覆盖已有记忆）
 .\install.ps1 -Bot dev-bots
-# B. 自定义家目录名（骨架名 ≠ bot 名）：先 orca bot create --offer --name 3-plan ...，再按 §2 手动复制并写 .installed-from
+# B. 自定义家目录名（骨架名 ≠ bot 名）：先 orca bot create --offer --name <规划bot> ...，再按 §2 手动复制并写 .installed-from
 # C. 单技能增装 / 对齐清理
 .\install.ps1 -Bot dev-bots -Skill pstack/how        # 增装一个
 .\install.ps1 -Bot dev-bots -Prune                    # 按 skills.yaml 清单对齐，删除多余带标记目录
@@ -166,8 +168,8 @@ orca bot create --offer --name 8-paw --purpose '<项目> 对 <执行者> 的瘦�
 四层解耦、执行者无关——换任何 IDE/CLI 只动适配层的绑定段，其余全部复用：
 
 ```text
-规划层    3.plan（Orca bot）        只产出交接单与验收标准，不知道执行者是谁
-适配层    8-paw 等瘦适配 bot        唯一知道执行者 CLI 的层：派发/追踪/回传/门禁
+规划层    <规划bot>（Orca bot）      只产出交接单与验收标准，不知道执行者是谁
+适配层    <适配器bot> 等瘦适配 bot    唯一知道执行者 CLI 的层：派发/追踪/回传/门禁
 频道桥    IM 频道（微信/飞书/钉钉）  双向通道：出站投递交接单 + IM 用户消息触发执行
 执行层    任意 IDE/CLI agent        只需满足下方「执行者契约」
 ```
@@ -231,18 +233,18 @@ Orca 协调层专属：chief-of-staff、swarm、to-tickets、triage、wayfinder�
 ### 7.7 移植到其他 IDE 的步骤
 
 1. 对照「执行者契约」核验新 IDE 的 CLI 能力（会话列表 / 收任务 / 查状态与消息）。
-2. 复制任一已验证适配器 SOUL（如 8-paw），替换三处绑定：CLI 命令名、会话寻址方式、门禁/评测开关配置。
+2. 复制任一已验证适配器的 SOUL 绑定段（本例 8-paw），替换三处绑定：CLI 命令名、会话寻址方式、门禁/评测开关配置。
 3. 把协作协议技能（bot-handoff-protocol；必要时 status-brief）目录复制进新 IDE 的技能目录。
 4. 路由表（memory/projects.md）把该项目行的方式从 `adapter:<旧适配器>` 改为新适配器名。
 5. 按 §7.6 检查单走一遍频道桥接（首条消息注册 → 工作区存在 → 转发触发执行 → 回传可达）。
-6. 规划层（3.plan）零改动：交接单格式、验收标准、台账记录全部原样复用。
+6. 规划层零改动：交接单格式、验收标准、台账记录全部原样复用。
 
 ## 8. 新环境从零复用清单
 
 新机器/新项目按序走完即得到与本例等价的部署（每步引用前文章节）：
 
 1. **装 repo**：clone orca-dev-bots，跑 `.\scripts\validate-skills.ps1` 确认 PASS（§1）。
-2. **建规划 bot**：`orca bot create --offer --name <N>-plan ...` → 接受后装 lead+product+architect 技能并写全量 SOUL（§2、§6 选型）。
+2. **建规划 bot**：`orca bot create --offer --name <规划bot> ...` → 接受后装 lead+product+architect 技能并写全量 SOUL（§2、§6 选型）。
 3. **建执行 bot（骨架同名的角色）**：`.\install.ps1 -Bot dev-bots` 等，逐阶段补齐六阶段 bot（§6）。
 4. **写实例映射**：`memory/projects.md` 登记阶段骨架 ↔ 实际 bot + 项目路由表（方式 `direct` 或 `adapter:<名>`）（§2）。
 5. **接执行层 IDE**：对照执行者契约核验 CLI；建瘦适配 bot 装 3 协议技能；写绑定段（§7）。
