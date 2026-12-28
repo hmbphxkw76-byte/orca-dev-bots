@@ -74,7 +74,8 @@ orca bot create --offer --name dev-bots --purpose '<一句话 purpose>'
 .\scripts\validate-skills.ps1
 ```
 
-更详细的安装、验证与迁移说明见 `docs/INSTALL.md`；贡献与上游同步流程见 `docs/CONTRIBUTING.md`。
+更详细的安装、验证与迁移说明见 `docs/INSTALL.md`；贡献与上游同步流程见 `docs/CONTRIBUTING.md`；
+从零部署到 Orca 并接入外部执行者（规划层/执行层解耦）的实战手册见 `docs/DEPLOY-PLAYBOOK.md`。
 
 ## 上游同步
 

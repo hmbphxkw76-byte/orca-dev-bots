@@ -1,0 +1,199 @@
+# 部署与解耦实践手册（DEPLOY-PLAYBOOK）
+
+从零把 orca-dev-bots 的 bot 骨架部署到 Orca，并用瘦适配器把外部执行者（如妙手 IDE）接入流水线，实现规划层与执行层完全解耦。本文来自 2026-12 的一次完整实战（1.planning → 3.plan 迁移 + 2.dev 对齐 + 四阶段 bot 组建 + tech-context-digest 解耦验证），所有命令可直接复制。
+
+## 0. 总览：三层架构
+
+```text
+规划/路由层   3.plan（opencode2）      澄清→spec→拆解→派发→验收→台账；不碰代码
+适配层（可选）8-paw 瘦适配器           只派发/追踪/回传；协议封装在适配器内
+执行层       妙手 IDE / 2.dev worker   完全独立执行；与规划层唯一耦合点 = 交接单文本
+```
+
+原则（来自 `executor-adapter` 技能）：
+
+- 简单执行者（Orca agent 注册表内的 CLI）→ 直接 `worker-start --agent <id>`，不建适配器。
+- 协议特殊的外部执行者（不在 `orca agent installed` 清单内、有门禁/会话协议）→ 建瘦适配 bot，一层只绑一个执行者 + 一个项目。
+- 换执行者只改适配器 SOUL 绑定段 + 路由表一行；规划层技能、交接协议、验收标准全部复用。
+
+## 1. 前置清单
+
+- Windows PowerShell 5.1+，`orca` 在 PATH
+- 本仓库已 clone（下文 `<repo>` 即仓库根）
+- 目标执行者 CLI 可用（例：妙手 `paw --version`）
+- 需要的外部门禁开关已落位（例：妙手 `~/.meituan-catpaw/paw.json` = `{"evaluation": true}`，见其逆向文档）
+
+## 2. 部署一个规划/角色 bot（标准流程）
+
+以规划 bot 为例（目标名 `3-plan`，或与 repo 骨架同名 `dev-bots`）：
+
+```powershell
+# 1) 提卡（owner 在聊天里按 Create bot 后才真正创建；bot.json 由 Orca 写入）
+orca bot create --offer --name 3-plan --purpose '<一句话>' --does '<做什么>' --reports '<向谁汇报什么>' --agent opencode2 --json
+
+# 2) owner 接受后，家目录 ~/.orca/bots/3-plan 生成；安装技能
+#    首选 repo 脚本（骨架同名时）：
+cd <repo>
+.\install.ps1 -Bot dev-bots
+#    自定义名（骨架名 ≠ 家目录名）时，按 skills.yaml 手动复制：
+$repo='D:\文档\GitHub\orca-dev-bots'; $dst="$env:USERPROFILE\.orca\bots\3-plan\skills"
+foreach ($ref in @('mattpocock/to-spec','local/bot-handoff-protocol')) {   # ← 换成该 bot 的清单
+  $s,$n = $ref.Split('/')
+  $src = if ($s -eq 'local') { Get-ChildItem "$repo\shared\skills\local" -Recurse -Directory |
+          Where-Object { $_.Name -eq $n -and (Test-Path "$($_.FullName)\SKILL.md") } | Select-Object -First 1 -ExpandProperty FullName }
+          else { "$repo\shared\skills\upstream\$s\$n" }
+  if (Test-Path "$dst\$n") { Remove-Item "$dst\$n" -Recurse -Force }
+  Copy-Item $src "$dst\$n" -Recurse -Force
+  Set-Content "$dst\$n\.installed-from" -Value $ref -Encoding utf8   # ← 来源标记，Prune 依赖它
+}
+```
+
+铁律：
+
+- **每个技能目录必须写 `.installed-from`**（内容 = `source/name`），否则 `-Prune` 会把它当外来物跳过。
+- **SOUL.md 写全量版**：不要手写精简版。骨架 `bots/<name>/SOUL.md` 已含职责/技能路由/证据标准/兜底规则/Never，复制后只做两处适配：bot 名与实例名（如 product-bots → 3.plan）、Orca 协作模式段落（仓库改动由 worker 执行）。SOUL 里同时写明禁改 `.claude/skills`、`.agents/skills`（Orca 会替换家目录文件）。
+- **MEMORY.md 只放事实**：技能来源、迁移记录、姊妹 bot 列表；状态一律进 Items（`bot-handoff-protocol` 明令禁止把状态写进 MEMORY.md）。
+- **memory/projects.md = 实例映射表**：阶段骨架 ↔ 实际 bot 的映射 + 项目路由表（列：项目/仓库路径/执行者/方式 `direct` 或 `adapter:<名>`）。
+
+## 3. 规划层与执行层解耦（外部 IDE 执行者）
+
+以妙手 IDE（CatPaw，CLI `paw`）为例：
+
+```powershell
+# 1) 确认独立性：执行者不在 Orca agent 注册表内 = 天然解耦
+orca agent installed          # 只有 opencode2 → paw 走适配器，不走 worker-start
+
+# 2) 建瘦适配器 bot（卡片段与 executor-adapter 迷你骨架一致）
+orca bot create --offer --name 8-paw --purpose '<项目> 对 <执行者> 的瘦适配器：只做任务派发、会话追踪与结果回传，不执行仓库工作' --agent opencode2 --json
+
+# 3) owner 接受后装 3 技能 + 写 SOUL 绑定
+.\install.ps1 -Bot 8-paw   # skills.yaml: bot-handoff-protocol / status-brief / executor-adapter
+```
+
+适配器 SOUL 必含四段（模板见 `executor-adapter` 技能的迷你骨架）：
+
+1. **派发**：`paw channel-send --session-id <id> --text-file <交接单.md>`；多行任务写 UTF-8 临时文件传参，不用 heredoc。
+2. **追踪**：`paw session list`（状态/projectPath/isCurrent）、`paw query` 取结果。
+3. **状态外置**：派发后 Item 置 waiting → 定时 automation 做 precheck（执行者结果非 null 才唤醒）→ 回显后标 done 并**删除 automation**，不留悬挂定时器。
+4. **门禁**：需 owner 确认的先请示再续接原会话；内部 gate（特定错误码）不得自动重发。
+
+路由表登记一行：`| tech-context-digest | D:/文档/GitHub/tech-context-digest | 8-paw → 妙手 IDE | adapter:8-paw |`
+
+端到端验证闭环（done 定义）：一次任务走完 `3.plan 交接单 → 8-paw 派发 → 妙手独立执行 → 结果回传 → 3.plan 按验收标准闭环`。
+
+## 4. 对齐审计清单（改 repo 或部署后跑一遍）
+
+```powershell
+# repo 侧：引用、frontmatter、lock 全量校验（PASS 才算过）
+.\scripts\validate-skills.ps1
+# skills.yaml ↔ docs/SKILL-MAP.md 逐行比对（改清单时两者必须同步）
+# 部署侧：
+#  ① 每个流水线阶段都有对应 bot，且技能数 = 骨架 skills.yaml 条数（mattpocock/pstack/local 分类核对）
+#  ② 每个技能目录有 .installed-from
+#  ③ SOUL 为全量版（含证据标准、兜底规则、Never 全集）
+#  ④ MEMORY.md 无工作状态；memory/projects.md 路由表与实际 bot 一致
+#  ⑤ 交接契约措辞三处一致：docs/WORKFLOW.md、各 bot SOUL.md、bot-handoff-protocol SKILL.md
+```
+
+已踩过的坑（复用时直接绕开）：
+
+- WORKFLOW.md 的"五要素"与 handoff 协议 8 节格式措辞不一致 → 统一按协议措辞（本仓已修）。
+- 初版 SOUL 写"owner 允许前只读不改"会与 dev 角色冲突 → 用骨架版授权规则。
+- `orca bot create` 的 `--name` 会与现有 bot 补全/家目录冲突 → 先 `orca bot list` + `ls ~/.orca/bots` 再定名。
+- 技能引用短名（pstack principle-*）在 SOUL 里要用全名并写兜底规则。
+
+## 5. 一次完成的部署（本例快照）
+
+| 层 | 实例 | 技能数 | 状态 |
+|---|---|---|---|
+| 规划/路由（阶段1-2+lead+台账） | 3-plan | 38 | 就绪 |
+| 实现（阶段3） | 2-dev | 13 | 就绪 |
+| 评审/安全/测试/发布（阶段4-6） | 4-review/5-security/6-qa/7-devops | 9/10/9/8 | 建卡待接 |
+| 妙手适配器 | 8-paw | 3 | 建卡待接 |
+| 妙手 IDE（执行层） | paw（独立于 Orca agent 体系） | 93（含协作协议 bot-handoff-protocol） | 就绪 |
+
+回填本表即可复用为下一个项目的部署记录。
+
+## 6. 各 bot 安装方法与技能矩阵（Orca 侧）
+
+三种安装方式（repo 根目录执行）：
+
+```powershell
+# A. 骨架同名安装（SOUL/MEMORY/skills 一步到位；不覆盖已有记忆）
+.\install.ps1 -Bot dev-bots
+# B. 自定义家目录名（骨架名 ≠ bot 名）：先 orca bot create --offer --name 3-plan ...，再按 §2 手动复制并写 .installed-from
+# C. 单技能增装 / 对齐清理
+.\install.ps1 -Bot dev-bots -Skill pstack/how        # 增装一个
+.\install.ps1 -Bot dev-bots -Prune                    # 按 skills.yaml 清单对齐，删除多余带标记目录
+```
+
+24 个骨架的技能矩阵（M=mattpocock，P=pstack，L=local；清单以各自 `skills.yaml` 为准，本表用于选型速查）：
+
+| 骨架 | 角色 | M | P | L | 合计 | 典型独有技能 |
+|---|---|---|---|---|---|---|
+| lead-bots | 技术负责人/路由层 | 9 | 3 | 2 | 14 | chief-of-staff, handoff, swarm, status-brief |
+| product-bots | 产品经理 | 9 | 2 | 1 | 12 | to-tickets, to-questionnaire, triage, reframe, sharpen |
+| architect-bots | 系统架构师 | 9 | 7 | 1 | 17 | codebase-design, architect, arena, how/why/interrogate |
+| dev-bots | 开发工程师 | 7 | 5 | 1 | 13 | tdd, implement(-spec), diagnosing-bugs, pr, typescript-best-practices |
+| review-bots | 代码评审官 | 2 | 4 | 2 | 8 | code-review, blast-radius, unslop, review-report |
+| security-bots | 安全工程师 | 2 | 5 | 3 | 10 | threat-modeling, security-checklist |
+| qa-bots | 测试工程师 | 2 | 5 | 2 | 9 | benchmark-checklist, create/maintain-verification-skill, triage |
+| devops-bots | DevOps | 3 | 3 | 2 | 8 | env-setup, release-readiness, ci-failure-triage |
+| debug-bots | 排障工程师 | 2 | 9 | 1 | 12 | diagnosing-bugs, why/how/figure-it-out |
+| research-bots | 研究员 | 2 | 7 | 1 | 10 | research-brief, prototype, figure-it-out |
+| maintain-bots | 维护工程师 | 5 | 3 | 2 | 10 | tech-debt-audit, dependency-upgrade, principle-subtract-before-you-add |
+| docs-bots | 技术写作 | 2 | 2 | 2 | 6 | technical-writing, docs-sync, api-doc-style |
+| uiux-bots | UI/UX 设计 | 3 | 1 | 3 | 7 | ux-review, a11y-checklist, design-system |
+| data-bots | 数据工程师 | 2 | 2 | 2 | 6 | data-modeling, sql-migration-review |
+| ai-bots | AI/LLM 工程 | 3 | 1 | 4 | 8 | prompt-eval, rag-quality-review, llm-cost-review |
+| workflow-bots | 流程/台账审计 | 5 | 2 | 4 | 11 | workflow-ledger, ops-improvement-loop, status-brief |
+| alignment-bots | 架构-实现对齐 | 4 | 4 | 4 | 12 | alignment-traceability, drift-register, acceptance-evidence-check |
+| steward-bots | SSOT/变更治理 | 5 | 3 | 4 | 12 | ssot-governance, change-control-gate, version-anchor-sync |
+| authorization-bots | 授权/红线 | 2 | 3 | 5 | 10 | scope-authorization, opsec-budget, kill-switch |
+| engagement-bots | 红队战役编排 | 6 | 5 | 7 | 18 | engagement-planning, payload-registry |
+| payload-bots | 红队载荷管理 | 2 | 5 | 2 | 9 | skill-creator, payload-registry |
+| evidence-bots | 红队证据审计 | 2 | 3 | 4 | 9 | evidence-chain-audit, proof-card, report-gate |
+| eval-bots | 红队评测基线 | 2 | 5 | 2 | 9 | benchmark-management, metric-definition |
+| framework-bots | 威胁框架映射 | 1 | 0 | 4 | 5 | framework-mapping, coverage-declaration |
+
+选型口诀：**按阶段取角色，按角色取清单**；同一骨架装到自定义名 bot 时，技能清单原样复制，实例差异只进 SOUL/MEMORY/projects.md。
+
+## 7. 执行层 IDE 技能配置（以妙手 paw 为例）
+
+分工原则：**Orca 侧装技能 = 让 bot 会规划、路由、验收；IDE 侧装技能 = 让执行者会执行、留证、按交接单回传。** repo 是两侧技能的单一事实源。
+
+### 7.1 现状核对
+
+```powershell
+paw skills list        # 本机 93 个：含 orca-dev-bots vendored 的全部上游技能 + builtin（docx/pdf/pptx/xlsx/skill-creator）
+```
+
+上游技能（mattpocock/pstack）两侧天然同名同源——**同一技能两侧各有用途**：Orca 侧用于写验收标准与复核，IDE 侧用于执行方法。更新路径：改 repo → `validate-skills.ps1` → Orca 侧重装（§6 方式 A/C）→ IDE 侧重新复制同名目录。
+
+### 7.2 必装：协作协议技能
+
+```powershell
+# 市场外本地技能：目录复制即安装（user 作用域会被扫描）
+Copy-Item 'D:\文档\GitHub\orca-dev-bots\shared\skills\local\common\bot-handoff-protocol' `
+  'C:\Users\<用户名>\.meituan-catpaw\<uid>\skills\bot-handoff-protocol' -Recurse -Force
+paw skills list        # 确认出现且 enabled（本例 count 92→93）
+```
+
+`bot-handoff-protocol` 是两侧的共同语言：执行者收到交接单就按协议 8 节格式回传，规划层验收时逐节核对。
+
+### 7.3 按任务类型启用的角色技能（IDE 侧）
+
+| 派发任务类型 | 建议启用（均已内置，只需确认 enabled） |
+|---|---|
+| 按规格实现 | implement-spec, tdd, implement, typescript-best-practices, correct |
+| 缺陷修复 | diagnosing-bugs, why, how, figure-it-out, principle-fix-root-causes |
+| 自查/提交前 | principle-prove-it-works, show-me-your-work |
+| 架构改动 | codebase-design, domain-modeling, principle-boundary-discipline |
+
+### 7.4 不要装进 IDE 的技能
+
+Orca 协调层专属：chief-of-staff、swarm、to-tickets、triage、wayfinder、retro、status-brief、reflect、全部 local/governance（workflow-ledger、approval-gate、kill-switch…）——这些的"执行者"是 Orca bot，装进 IDE 只会造成执行者越权协调。`local/ops`、`local/review` 等 repo 自写技能同理按需判断：若 IDE 只执行不审计，不装。
+
+### 7.5 项目级约束
+
+执行层对目标仓库的硬约束走仓库自带文件（如 tech-context-digest 的 `AGENTS.md`：task 分支 + PR、不直推 main、`repo_sync.py` 提交网关），IDE 会原生读取；不要把项目规则复制进技能——技能保持通用，项目约束留在项目里。

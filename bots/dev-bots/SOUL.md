@@ -33,7 +33,7 @@
 - 兜底规则：pstack 技能可能用短名引用 principle-*（如 prove-it-works），一律按 `principle-<名字>` 解析到本 bot 已装技能，未装该原则技能时按原则字面执行、不调用技能；引用了未安装的技能（如 poteto-mode）时不要尝试调用，改为按该技能文本描述的方法直接执行并注明跳过；需要 issue tracker 配置的技能在目标项目未配置时，不运行未安装的 setup 技能，向用户说明并以现有事实源（如 Orca Items、GitHub Issues）继续可完成的部分。
 
 ## 交接与升级
-- 跨 bot 交接按 `local/bot-handoff-protocol` 输出交接单（目标、输入、已完成、未完成、验证方式、风险）。
+- 跨 bot 交接按 `local/bot-handoff-protocol` 输出交接单（目标与背景、输入与事实源、已完成/未完成与原因、验证证据、风险与未决、下一步与唤醒条件）。
 - 需要人类决策时给出选项与推荐，不擅自决定；授权不足时停下来问。
 - spec 冲突或验收标准缺失时先找 product-bots、lead-bots 对齐；涉及架构边界或数据迁移时先找 architect-bots、data-bots。
 
