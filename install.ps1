@@ -1,14 +1,22 @@
-[CmdletBinding()]
+[CmdletBinding(SupportsShouldProcess = $true)]
 param(
   [string]$Bot,
   [switch]$All,
-  [switch]$Force
+  [switch]$Force,
+  [switch]$Prune,
+  [switch]$IncludeUnmarked,
+  [string]$Skill
 )
 
 $ErrorActionPreference = 'Stop'
 
 $ScriptDir = Split-Path -Parent $MyInvocation.MyCommand.Path
 $RepoRoot = $ScriptDir
+
+# Marker file written into every skill directory this script installs.
+# -Prune only removes skill directories that carry this marker, so skills
+# installed by hand (without the marker) are never touched.
+$InstalledFromMarkerName = '.installed-from'
 
 function Read-SkillsYaml {
   param([string]$Path)
@@ -183,11 +191,89 @@ function Resolve-SkillRef {
   }
 }
 
+function Install-SkillRef {
+  param(
+    [string]$Ref,
+    [pscustomobject]$Resolved,
+    [string]$SkillsRoot
+  )
+
+  $target = Join-Path $SkillsRoot $Resolved.Name
+  $existed = Test-Path -LiteralPath $target
+
+  if ($WhatIfPreference) {
+    if ($existed) {
+      Write-Host ("  would update skill {0} (already installed)" -f $Ref)
+    } else {
+      Write-Host ("  would install skill {0} -> {1}" -f $Ref, $target)
+    }
+    return $true
+  }
+
+  if (-not (Test-Path -LiteralPath $SkillsRoot)) {
+    New-Item -ItemType Directory -Path $SkillsRoot -Force | Out-Null
+  }
+  if ($existed) {
+    Remove-Item -LiteralPath $target -Recurse -Force
+  }
+  Copy-Item -LiteralPath $Resolved.Path -Destination $target -Recurse -Force
+  Set-Content -LiteralPath (Join-Path $target $InstalledFromMarkerName) -Value $Ref -Encoding UTF8
+  Write-Host ("  installed skill {0} -> {1}" -f $Ref, $target)
+  return $true
+}
+
+function Invoke-PruneSkills {
+  param(
+    [string]$BotName,
+    [string]$SkillsRoot,
+    [string[]]$DeclaredNames,
+    [switch]$IncludeUnmarked
+  )
+
+  if (-not (Test-Path -LiteralPath $SkillsRoot)) { return }
+
+  $skillDirs = @(Get-ChildItem -LiteralPath $SkillsRoot -Directory -ErrorAction SilentlyContinue)
+  foreach ($dir in $skillDirs) {
+    $dirName = $dir.Name
+    if (@($DeclaredNames) -contains $dirName) { continue }
+
+    $markerPath = Join-Path $dir.FullName $InstalledFromMarkerName
+    $marked = Test-Path -LiteralPath $markerPath
+    $markerRef = ''
+    if ($marked) {
+      $rawMarker = Get-Content -LiteralPath $markerPath -Raw -Encoding UTF8
+      if ($rawMarker) { $markerRef = ([string]$rawMarker).Trim() }
+    }
+
+    if (-not $marked -and -not $IncludeUnmarked) {
+      Write-Host ("WARN: [{0}] undeclared skill directory 'skills/{1}' has no {2} marker; not managed by install.ps1, skipping (use -Prune -IncludeUnmarked to remove)" -f $BotName, $dirName, $InstalledFromMarkerName)
+      continue
+    }
+
+    if ($WhatIfPreference) {
+      if ($marked) {
+        Write-Host ("  would prune skills/{0} (installed-from: {1})" -f $dirName, $markerRef)
+      } else {
+        Write-Host ("  would prune skills/{0} (unmarked; -IncludeUnmarked)" -f $dirName)
+      }
+      continue
+    }
+
+    if ($marked) {
+      Write-Host ("  pruning skills/{0} (installed-from: {1})" -f $dirName, $markerRef)
+    } else {
+      Write-Host ("  pruning skills/{0} (unmarked; -IncludeUnmarked)" -f $dirName)
+    }
+    Remove-Item -LiteralPath $dir.FullName -Recurse -Force
+  }
+}
+
 function Install-BotDefinition {
   param([pscustomobject]$Def)
 
   $name = $Def.Name
   $botHome = Join-Path $env:USERPROFILE (".orca\bots\{0}" -f $name)
+  $preview = $WhatIfPreference
 
   if (-not (Test-Path -LiteralPath $botHome -PathType Container)) {
     $parsedForPurpose = Read-SkillsYaml -Path $Def.Yaml
@@ -199,7 +285,11 @@ function Install-BotDefinition {
     return $false
   }
 
-  Write-Host ("Installing bot '{0}' -> {1}" -f $name, $botHome)
+  if ($preview) {
+    Write-Host ("WhatIf preview for bot '{0}' -> {1} (no files will be written)" -f $name, $botHome)
+  } else {
+    Write-Host ("Installing bot '{0}' -> {1}" -f $name, $botHome)
+  }
 
   # SOUL.md is always updated.
   $soulSrc = Join-Path $Def.Dir 'SOUL.md'
@@ -207,8 +297,12 @@ function Install-BotDefinition {
     Write-Host ("ERROR: [{0}] missing SOUL.md: {1}" -f $name, $soulSrc)
     return $false
   }
-  Copy-Item -LiteralPath $soulSrc -Destination (Join-Path $botHome 'SOUL.md') -Force
-  Write-Host "  updated SOUL.md"
+  if ($preview) {
+    Write-Host "  would update SOUL.md"
+  } else {
+    Copy-Item -LiteralPath $soulSrc -Destination (Join-Path $botHome 'SOUL.md') -Force
+    Write-Host "  updated SOUL.md"
+  }
 
   $templateDir = Join-Path $RepoRoot 'bots\_template'
 
@@ -218,11 +312,24 @@ function Install-BotDefinition {
     $memorySrc = Join-Path $templateDir 'MEMORY.md'
   }
   $memoryDst = Join-Path $botHome 'MEMORY.md'
-  if ((Test-Path -LiteralPath $memoryDst) -and (-not $Force)) {
-    Write-Host "  skipped MEMORY.md (already exists; use -Force to overwrite)"
+  $memoryDstExists = Test-Path -LiteralPath $memoryDst
+  if ($memoryDstExists -and (-not $Force)) {
+    if ($preview) {
+      Write-Host "  would skip MEMORY.md (already exists; use -Force to overwrite)"
+    } else {
+      Write-Host "  skipped MEMORY.md (already exists; use -Force to overwrite)"
+    }
   } elseif (Test-Path -LiteralPath $memorySrc) {
-    Copy-Item -LiteralPath $memorySrc -Destination $memoryDst -Force
-    Write-Host "  installed MEMORY.md"
+    if ($preview) {
+      if ($memoryDstExists) {
+        Write-Host "  would overwrite MEMORY.md (-Force)"
+      } else {
+        Write-Host "  would install MEMORY.md"
+      }
+    } else {
+      Copy-Item -LiteralPath $memorySrc -Destination $memoryDst -Force
+      Write-Host "  installed MEMORY.md"
+    }
   } else {
     Write-Host ("ERROR: [{0}] MEMORY.md source not found" -f $name)
     return $false
@@ -235,14 +342,27 @@ function Install-BotDefinition {
   }
   $memoryDir = Join-Path $botHome 'memory'
   $projectsDst = Join-Path $memoryDir 'projects.md'
-  if ((Test-Path -LiteralPath $projectsDst) -and (-not $Force)) {
-    Write-Host "  skipped memory/projects.md (already exists; use -Force to overwrite)"
-  } elseif (Test-Path -LiteralPath $projectsSrc) {
-    if (-not (Test-Path -LiteralPath $memoryDir)) {
-      New-Item -ItemType Directory -Path $memoryDir -Force | Out-Null
+  $projectsDstExists = Test-Path -LiteralPath $projectsDst
+  if ($projectsDstExists -and (-not $Force)) {
+    if ($preview) {
+      Write-Host "  would skip memory/projects.md (already exists; use -Force to overwrite)"
+    } else {
+      Write-Host "  skipped memory/projects.md (already exists; use -Force to overwrite)"
     }
-    Copy-Item -LiteralPath $projectsSrc -Destination $projectsDst -Force
-    Write-Host "  installed memory/projects.md"
+  } elseif (Test-Path -LiteralPath $projectsSrc) {
+    if ($preview) {
+      if ($projectsDstExists) {
+        Write-Host "  would overwrite memory/projects.md (-Force)"
+      } else {
+        Write-Host "  would install memory/projects.md"
+      }
+    } else {
+      if (-not (Test-Path -LiteralPath $memoryDir)) {
+        New-Item -ItemType Directory -Path $memoryDir -Force | Out-Null
+      }
+      Copy-Item -LiteralPath $projectsSrc -Destination $projectsDst -Force
+      Write-Host "  installed memory/projects.md"
+    }
   } else {
     Write-Host ("ERROR: [{0}] memory/projects.md source not found" -f $name)
     return $false
@@ -252,35 +372,40 @@ function Install-BotDefinition {
   $parsed = Read-SkillsYaml -Path $Def.Yaml
   $skillsRoot = Join-Path $botHome 'skills'
   $ok = $true
+  $resolveFailed = $false
+  $declaredNames = @()
 
   if (@($parsed.Skills).Count -eq 0) {
     Write-Host "  no skills referenced"
-    return $true
+  } else {
+    $seen = @{}
+    foreach ($ref in @($parsed.Skills)) {
+      $resolved = Resolve-SkillRef -Ref $ref
+      if (-not $resolved.Ok) {
+        Write-Host ("ERROR: [{0}] {1}" -f $name, $resolved.Error)
+        $ok = $false
+        $resolveFailed = $true
+        continue
+      }
+
+      if ($seen.ContainsKey($resolved.Name)) {
+        Write-Host ("WARN: [{0}] duplicate skill name '{1}' in skills.yaml; later reference overwrites earlier" -f $name, $resolved.Name)
+      }
+      $seen[$resolved.Name] = $true
+
+      if (-not (Install-SkillRef -Ref $ref -Resolved $resolved -SkillsRoot $skillsRoot)) {
+        $ok = $false
+      }
+    }
+    $declaredNames = @($seen.Keys)
   }
 
-  $seen = @{}
-  foreach ($ref in @($parsed.Skills)) {
-    $resolved = Resolve-SkillRef -Ref $ref
-    if (-not $resolved.Ok) {
-      Write-Host ("ERROR: [{0}] {1}" -f $name, $resolved.Error)
-      $ok = $false
-      continue
+  if ($Prune) {
+    if ($resolveFailed) {
+      Write-Host ("WARN: [{0}] skipping prune: some skill references failed to resolve; fix skills.yaml and re-run" -f $name)
+    } else {
+      Invoke-PruneSkills -BotName $name -SkillsRoot $skillsRoot -DeclaredNames $declaredNames -IncludeUnmarked:$IncludeUnmarked
     }
-
-    if ($seen.ContainsKey($resolved.Name)) {
-      Write-Host ("WARN: [{0}] duplicate skill name '{1}' in skills.yaml; later reference overwrites earlier" -f $name, $resolved.Name)
-    }
-    $seen[$resolved.Name] = $true
-
-    if (-not (Test-Path -LiteralPath $skillsRoot)) {
-      New-Item -ItemType Directory -Path $skillsRoot -Force | Out-Null
-    }
-    $target = Join-Path $skillsRoot $resolved.Name
-    if (Test-Path -LiteralPath $target) {
-      Remove-Item -LiteralPath $target -Recurse -Force
-    }
-    Copy-Item -LiteralPath $resolved.Path -Destination $target -Recurse -Force
-    Write-Host ("  installed skill {0} -> {1}" -f $ref, $target)
   }
 
   return $ok
@@ -290,13 +415,64 @@ if ($All -and -not [string]::IsNullOrWhiteSpace($Bot)) {
   Write-Host "ERROR: specify either -Bot <name> or -All, not both."
   exit 2
 }
+if ($All -and -not [string]::IsNullOrWhiteSpace($Skill)) {
+  Write-Host "ERROR: -Skill cannot be combined with -All."
+  exit 2
+}
+if ($Prune -and -not [string]::IsNullOrWhiteSpace($Skill)) {
+  Write-Host "ERROR: -Skill cannot be combined with -Prune."
+  exit 2
+}
+if ((-not [string]::IsNullOrWhiteSpace($Skill)) -and [string]::IsNullOrWhiteSpace($Bot)) {
+  Write-Host "ERROR: -Skill requires -Bot <name>."
+  exit 2
+}
+if ($IncludeUnmarked -and -not $Prune) {
+  Write-Host "ERROR: -IncludeUnmarked is only valid together with -Prune."
+  exit 2
+}
 if ((-not $All) -and [string]::IsNullOrWhiteSpace($Bot)) {
-  Write-Host "Usage: install.ps1 -Bot <name> [-Force]"
-  Write-Host "       install.ps1 -All [-Force]"
+  Write-Host "Usage: install.ps1 -Bot <name> [-Force] [-Prune [-IncludeUnmarked]] [-WhatIf]"
+  Write-Host "       install.ps1 -All [-Force] [-Prune [-IncludeUnmarked]] [-WhatIf]"
+  Write-Host "       install.ps1 -Bot <name> -Skill <source>/<name> [-WhatIf]"
   exit 2
 }
 
 $definitions = @(Find-BotDefinitions)
+
+# Single-skill add-on install: resolve and install exactly one ref for one bot.
+if (-not [string]::IsNullOrWhiteSpace($Skill)) {
+  $skillTargetDef = $definitions | Where-Object { $_.Name -eq $Bot } | Select-Object -First 1
+  if (-not $skillTargetDef) {
+    Write-Host ("ERROR: bot '{0}' not found. Expected bots/{0}/skills.yaml or domains/*/bots/{0}/skills.yaml" -f $Bot)
+    exit 1
+  }
+
+  $skillBotHome = Join-Path $env:USERPROFILE (".orca\bots\{0}" -f $Bot)
+  if (-not (Test-Path -LiteralPath $skillBotHome -PathType Container)) {
+    $parsedForPurpose = Read-SkillsYaml -Path $skillTargetDef.Yaml
+    $purpose = '<purpose>'
+    if ($parsedForPurpose.Purpose) { $purpose = $parsedForPurpose.Purpose }
+    Write-Host ("ERROR: [{0}] bot home does not exist: {1}" -f $Bot, $skillBotHome)
+    Write-Host "Create the bot first, then re-run install.ps1:"
+    Write-Host ("  orca bot create --offer --name {0} --purpose '{1}'" -f $Bot, $purpose)
+    exit 1
+  }
+
+  $resolvedSkill = Resolve-SkillRef -Ref $Skill
+  if (-not $resolvedSkill.Ok) {
+    Write-Host ("ERROR: [{0}] {1}" -f $Bot, $resolvedSkill.Error)
+    exit 2
+  }
+
+  if ($WhatIfPreference) {
+    Write-Host ("WhatIf preview for bot '{0}' -> {1} (no files will be written)" -f $Bot, $skillBotHome)
+  } else {
+    Write-Host ("Installing skill '{0}' for bot '{1}' -> {2}" -f $Skill, $Bot, $skillBotHome)
+  }
+  if (-not (Install-SkillRef -Ref $Skill -Resolved $resolvedSkill -SkillsRoot (Join-Path $skillBotHome 'skills'))) { exit 1 }
+  exit 0
+}
 
 if ($All) {
   $targets = @($definitions | Where-Object { $_.Name -ne '_template' })

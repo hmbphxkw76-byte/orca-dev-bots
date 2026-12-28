@@ -34,6 +34,18 @@ orca bot create --offer --name <name> --purpose '<一句话 purpose>'
 
 # 强制覆盖已有记忆文件与全部技能
 .\install.ps1 -Bot <name> -Force
+
+# 预览模式：逐 bot 列出将安装/更新/跳过的文件与技能，不写任何文件
+.\install.ps1 -Bot <name> -WhatIf
+.\install.ps1 -All -WhatIf
+
+# 安装后按 skills.yaml 对齐技能目录（详见第 3 节）
+.\install.ps1 -Bot <name> -Prune
+.\install.ps1 -Bot <name> -Prune -WhatIf          # 只列出将删除项，不真删
+.\install.ps1 -Bot <name> -Prune -IncludeUnmarked # 把无标记目录一并纳入删除
+
+# 单技能增装：只解析并安装该 ref 到该 bot
+.\install.ps1 -Bot <name> -Skill pstack/<skill-name>
 ```
 
 行为说明：
@@ -48,9 +60,50 @@ orca bot create --offer --name <name> --purpose '<一句话 purpose>'
   - `local/<x>` → 在 `shared/skills/local/` 下递归查找名为 `<x>` 且含 `SKILL.md` 的目录
   - 解析到的技能目录复制到 `<botHome>\skills\<x>\`（同名目录先删除再复制）
   - 任一引用无法解析到含 `SKILL.md` 的目录时报错并以非 0 退出
+- **技能来源标记**：install.ps1 复制的每个技能目录都会写入 `skills\<x>\.installed-from`
+  （内容为来源引用，如 `pstack/<skill-name>`），供 `-Prune` 判定目录是否由本脚本安装。
+- **-WhatIf**：预览模式，逐 bot 分组列出将安装/更新/跳过的文件与技能（配合 `-Prune` 时还列出
+  将删除的技能目录），不写任何文件；引用无法解析或 bot home 不存在时同样报 `ERROR` 并以非 0 退出。
+- **-Skill <ref>**：单技能增装，只解析并安装该 ref 到 `<botHome>\skills\`（与全量安装相同的
+  解析/覆盖/标记逻辑），不改 SOUL.md/MEMORY.md。ref 必须存在于技能源，否则报 `ERROR` 并以
+  退出码 2 结束。`-Skill` 必须与 `-Bot` 组合，不能与 `-All`、`-Prune` 组合。
+- **-Prune [-IncludeUnmarked]**：安装时按 `skills.yaml` 对齐技能目录，详见第 3 节。
 - `-All` 会依次处理所有 bot；目标 bot home 不存在的会提示创建命令并最终以非 0 退出。
 
-## 3. 验证
+## 3. 技能退役与 Prune
+
+技能的来源声明在 bot 的 `skills.yaml` 中。要让一个技能退役，按声明式流程操作：
+
+1. 从对应 bot 的 `skills.yaml` 中移除该技能条目（例如 `- pstack/<skill-name>`）。
+2. 预览将删除的技能目录（不写任何文件）：
+
+   ```powershell
+   .\install.ps1 -Bot <name> -Prune -WhatIf
+   ```
+
+3. 确认后落盘执行（该命令同时会做一次常规安装，使磁盘与声明对齐）：
+
+   ```powershell
+   .\install.ps1 -Bot <name> -Prune
+   ```
+
+Prune 的判定规则：
+
+- 只处理 `~/.orca/bots/<name>/skills/` 下**未被 `skills.yaml` 声明**的技能目录，删除前逐个列出目录名。
+- 只删除带 `.installed-from` 标记的目录（即由 install.ps1 从本仓库技能源复制的条目）。
+- 不带标记的目录（例如手工放入 bot 家目录的本地自研技能）不属于 install.ps1 管理范围：
+  默认跳过并打印 `WARN:` 提示，不会被误删。
+- `-Prune -IncludeUnmarked` 会把无标记目录一并删除；仅在确认目录可删时使用。
+- `skills.yaml` 声明为空（`skills: []`）时，`-Prune` 会清空全部带标记的已装技能。
+- 当次安装中任一技能引用解析失败时，本次跳过 Prune 并打印 `WARN`（先修复 `skills.yaml` 再重试），
+  避免在半失败状态下误删。
+
+`.installed-from` 标记的含义：内容为该技能目录的来源引用（如 `pstack/<skill-name>`、
+`local/<skill-name>`），每次覆盖安装（含 `-Skill` 增装）都会重写。旧版本安装的技能没有该标记，
+首次带 `-Prune` 运行时只会得到 `WARN` 提示，不会被删除；确认后可用 `-Prune -IncludeUnmarked`
+一次性纳入。
+
+## 4. 验证
 
 校验仓库内所有 bot 的技能引用、被引用技能的 `SKILL.md` frontmatter（`name:`、`description:`）
 以及 `upstream.lock.json` 中的技能目录：
@@ -68,7 +121,7 @@ Get-ChildItem "$env:USERPROFILE\.orca\bots\<name>"
 Get-ChildItem "$env:USERPROFILE\.orca\bots\<name>\skills"
 ```
 
-## 4. 迁移到新机器
+## 5. 迁移到新机器
 
 1. 在新机器上 clone 本仓库。
 2. 用 `orca bot create --offer --name <name> --purpose '<purpose>'` 重新创建需要的 bot（先建 bot 再安装）。

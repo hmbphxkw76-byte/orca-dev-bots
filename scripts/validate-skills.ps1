@@ -268,6 +268,21 @@ if (-not (Test-Path -LiteralPath $lockPath)) {
   }
 }
 
+# 3. install.ps1 consumes skills.yaml for every bot; it must exist and parse cleanly.
+$installPath = Join-Path $RepoRoot 'install.ps1'
+if (-not (Test-Path -LiteralPath $installPath)) {
+  Add-ValidationError "install.ps1 is missing"
+} else {
+  $parseTokens = $null
+  $parseErrors = $null
+  $null = [System.Management.Automation.Language.Parser]::ParseFile($installPath, [ref]$parseTokens, [ref]$parseErrors)
+  if ($parseErrors) {
+    foreach ($parseError in @($parseErrors)) {
+      Add-ValidationError ("install.ps1: syntax error: {0}" -f $parseError.Message)
+    }
+  }
+}
+
 if ($errors.Count -gt 0) {
   Write-Output ("FAIL: {0} error(s)" -f $errors.Count)
   foreach ($err in $errors) {
@@ -276,5 +291,5 @@ if ($errors.Count -gt 0) {
   exit 1
 }
 
-Write-Output ("PASS: validated {0} bot definition(s), {1} referenced skill(s), and upstream.lock.json" -f $yamlFiles.Count, $checkedSkills.Count)
+Write-Output ("PASS: validated {0} bot definition(s), {1} referenced skill(s), upstream.lock.json, and install.ps1" -f $yamlFiles.Count, $checkedSkills.Count)
 exit 0
