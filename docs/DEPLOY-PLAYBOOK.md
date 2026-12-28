@@ -269,3 +269,55 @@ Orca 协调层专属：chief-of-staff、swarm、to-tickets、triage、wayfinder�
 - 执行：妙手会话 67 条消息 2 轮（首轮"权限不足"即止，二轮自行恢复），耗时约 316s，~11.6 万 token
 - 验收：八阶段 order_match=True；P1–P7 读写闭合表齐备；`git status` 零改动；妙手自跑 --verify 7/7
 - 证据可复现：`paw query messages -c <sessionId>` 取最终报告；Orca Item #12 全程留痕
+
+## 9. 个人轻量 Git 机制（数据完整 + 冲突自动解决，零流程开销）
+
+适用：单人所有的 repo（本仓与实战项目均为此模式）。目标：合并/提交/推送零摩擦，数据不可丢，分支冲突能自动消化——不做 PR 强制、排队、网关等重治理。
+
+### 9.1 服务端保护（数据完整底线）
+
+```bash
+gh api -X PUT repos/<owner>/<repo>/branches/main/protection --input protection-light.json
+```
+
+`protection-light.json` 只保留两条不可破坏规则，其余全空：
+
+```json
+{
+  "required_status_checks": null,
+  "enforce_admins": false,
+  "required_pull_request_reviews": null,
+  "restrictions": null,
+  "required_linear_history": false,
+  "required_conversation_resolution": false,
+  "allow_force_pushes": false,
+  "allow_deletions": false
+}
+```
+
+效果：任何人（含 admin）都不能 force-push 或删 `main`——历史不可篡改；同时直推零阻碍。
+
+### 9.2 本地配置（冲突自动解决）
+
+```bash
+git config rerere.enabled true        # 记录冲突解法，重复冲突自动重放
+git config rerere.autoUpdate true     # 重放结果自动进暂存区
+git config pull.rebase true           # 拉取即 rebase，无多余 merge commit
+git config rebase.autoStash true      # 未提交改动自动 stash/recover
+git config merge.conflictstyle zdiff3 # 冲突标记带共同祖先，人工裁定更快
+git config alias.sync '!git pull --rebase --autostash && git push'
+```
+
+### 9.3 日常循环（一条命令）
+
+```bash
+git add <files> && git commit -m '<msg>' && git sync
+```
+
+冲突处理顺序：rebase 自动重放（rerere）→ 剩余真冲突用 zdiff3 标记手工裁定 → 无法裁定回退用 `git rebase --abort`（改动在 stash/工作区不丢）。
+
+### 9.4 数据完整保险动作
+
+- 大改动 / 批量删除前：`git tag pre-<说明>-<日期>` 或建 `backup/<说明>` 分支。
+- 历史核查：`git reflog` + 远端不可篡改（禁 force-push）双保险。
+- 个人项目**不需要**：PR 强制、merge queue、分支命名守卫、会话 ID 网关（多 agent 并行场景才值得引入，见 §3 可选协作模式）。
