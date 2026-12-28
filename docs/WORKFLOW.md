@@ -1,0 +1,34 @@
+# 开发流程流水线
+
+本文定义 bots 的软件开发流程流水线：六个阶段、每阶段执行 bot、退出证据与门禁。阶段定义为通用层；某项目各阶段的实际 bot 与执行者由 lead-bots 按路由表解析（见「路由」）。
+
+## 阶段表
+
+| 阶段 | 执行 bot | 退出证据（交接物） | 门禁 |
+|---|---|---|---|
+| 1. 需求研究 | research-bots、product-bots | 目标 + 约束 + 验收标准草案 | owner 确认 |
+| 2. 架构规划 | architect-bots | ADR + tracer-bullet 工作分解（声明阻塞边）+ 每片验收清单 | owner 确认后才进实现 |
+| 3. 实现 | dev-bots | TDD 证据、diff、PR 说明 | 自动（CI / validate-skills） |
+| 4. 评审 | review-bots（security-bots 并行） | Standards/Spec 双轴报告、blast radius、AI slop 检查 | 阻断项清零 |
+| 5. 验证 | qa-bots | 按验收清单逐条执行的证据 | 证据齐备（acceptance-evidence-check） |
+| 6. 合入发布 | devops-bots | merge / CI 记录 | change-control-gate（含 approval-gate） |
+
+## 交接契约
+
+- 每次阶段移交走 `local/bot-handoff-protocol`，交接单至少含五要素：目标、写入范围、证据、完成标准、风险。
+- 下一阶段 bot 不得开始，除非上游证据齐备。
+
+## 台账
+
+- workflow-bots 以 `local/workflow-ledger` 维护流水线状态台账，记录每阶段的进入/退出证据。
+- 跳过门禁或证据缺失 = 台账异常：登记异常并通知 lead-bots 与 owner。
+
+## 路由
+
+- lead-bots 按 `memory/projects.md` 调度路由表解析每阶段的实际 bot 与执行者（两层调度：`direct` 或 `adapter:<适配器名>`）。
+- 本文件的阶段定义为通用层，执行 bot 列保持通用骨架名；实例映射只在安装后的 bot 家目录维护，不写入本文件。
+
+## 门禁裁决
+
+- 门禁只有三处 owner 确认：需求出口、架构出口、阻断项豁免；其余自动化。
+- agent 不得自批门禁：owner 确认必须来自 owner 本人的明确答复，agent 代批与口头转述无效。

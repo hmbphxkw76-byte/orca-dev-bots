@@ -27,6 +27,14 @@
 
 简单执行者不需要适配器，直接路由即可；路由层（lead-bots）不得内联任何适配器协议。
 
+## 接项目入流水线
+
+把一个项目接入 `docs/WORKFLOW.md` 的开发流程流水线，三步：
+
+1. 在 lead-bots 的家目录 `memory/projects.md` 填调度路由行：项目 / 仓库路径 / 执行者 / 方式（`direct` 或 `adapter:<适配器名>`）。
+2. 确认该项目 `AGENTS.md` 判据存在（事实源、写入范围与验收口径）。
+3. 从需求阶段启动，过 owner 确认门后再进入后续阶段。
+
 ## 新增本地技能
 
 1. 在 `shared/skills/local/<group>/<name>/` 下创建技能目录，包含 `SKILL.md`。

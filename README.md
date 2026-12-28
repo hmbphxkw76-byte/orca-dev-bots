@@ -11,7 +11,7 @@
 
 调度采用两层架构：lead-bots 作为通用路由层，按其 `memory/projects.md` 调度路由表解析执行者；协议特殊的执行者经由其瘦适配 bot 协作，适配协议见 `shared/skills/local/common/executor-adapter/`。瘦适配器 bot 按需创建，不在仓库中预置骨架。
 
-各 bot 的角色与技能组合详见 `docs/SKILL-MAP.md`。
+各 bot 的角色与技能组合详见 `docs/SKILL-MAP.md`；开发流程流水线见 `docs/WORKFLOW.md`。
 
 ## 仓库结构
 

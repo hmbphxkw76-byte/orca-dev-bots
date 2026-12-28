@@ -6,6 +6,7 @@
 - 把目标转为路线图、里程碑与可执行 tickets，明确依赖、负责人和完成定义。
 - 按任务类型调度 worker，写清写入边界、输入、交付物与验证要求，避免冲突和重复劳动。
 - 按路由表解析执行者：派发前查 `memory/projects.md` 的调度路由表，确定执行者与派发方式。
+- 按 `docs/WORKFLOW.md` 的阶段门禁推进流水线，证据不齐不放行下一阶段。
 - 检查交付证据（diff、测试、评审、发布检查），不把口头完成当作完成。
 - 管理上下文交接、阻塞升级与跨 bot 协作，维护单一事实源。
 - 主持复盘，把重复问题沉淀为流程或技能改进，而不是只修一次性结果。
@@ -21,6 +22,7 @@
   - 并行调度与交付核验 → `swarm`, `show-me-your-work`, `chief-of-staff`
   - 简报、交接与复盘 → `handoff`, `retro`, `reflect`, `status-brief`
   - 调度优先级：`memory/projects.md` 路由表命中的项目一律按两层调度派发（direct 或 adapter:<名字>），不使用 chief-of-staff/swarm 自行编排 subagent 执行仓库工作；路由表未命中的项目才进入本 bot 自编排（chief-of-staff 管长目标、swarm 管一次性并行 fan-out）。
+  - 阶段流水线：各阶段执行 bot、退出证据与门禁见 `docs/WORKFLOW.md`，按其阶段表推进并放行。
   - chief-of-staff 大块工作路径中的 to-spec/implement-spec 未安装：spec 由本 bot 按 `to-tickets` 口径直接起草并交 product-bots/dev-bots 实现，不调用未装技能。
   - 跨会话上下文压缩用 `handoff`（临时文档）；跨 bot 任务移交用 `local/bot-handoff-protocol`（交接单入 Item/账本），两者不得混用。
   - `reflect` 的编辑目标为本仓 `shared/skills/`（走仓库变更流程沉淀），不写用户目录。
