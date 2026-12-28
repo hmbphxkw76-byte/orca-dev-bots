@@ -6,7 +6,7 @@
 - **P** = `pstack/*`：vendored 自 [backnotprop/pstack](https://github.com/backnotprop/pstack)（MIT），路径 `shared/skills/upstream/pstack/<name>/`
 - **L** = `local/*`：本仓自写，路径 `shared/skills/local/<group>/<name>/`
 
-共 24 个 bot；vendored 上游技能 64 个（M 25 + P 39），local 技能 42 个，合计 106 个技能目录。
+共 25 个 bot；vendored 上游技能 64 个（M 25 + P 39），local 技能 43 个，合计 107 个技能目录。
 
 ## 通用 15 bots
 
@@ -37,6 +37,21 @@
 | `workflow-bots` | 流程与账本审计官 | chief-of-staff, handoff, retro, to-tickets | reflect, show-me-your-work | workflow-ledger, ops-improvement-loop, status-brief, bot-handoff-protocol |
 | `authorization-bots` | 授权与红线条法官 | grilling, to-questionnaire | principle-boundary-discipline, principle-never-block-on-the-human, show-me-your-work | scope-authorization, approval-gate, opsec-budget, kill-switch |
 
+## 执行者适配 bot 1 个（`bots/` 下）
+
+| Bot | 角色 | Matt Pocock（M） | pstack（P） | local（L） |
+|---|---|---|---|---|
+| `aisec-bots` | aisec-slides × 妙手IDE 瘦适配器 | — | — | bot-handoff-protocol, status-brief, executor-adapter |
+
+## 两层调度
+
+调度分两层：路由层不理解执行者私有协议，适配层封装执行者协议。
+
+- **路由层（lead-bots）**：按 `bots/lead-bots/memory/projects.md` 的调度路由表（列：项目 / 仓库路径 / 执行者 / 方式）解析执行者。方式 `direct` 直接派发；方式 `adapter:<名字>` 转交对应适配 bot。路由层不内联任何适配器协议，也不代替适配器回显结果。
+- **适配层（如 `aisec-bots`）**：为协议特殊的执行者（门禁确认、会话追踪、precheck 回显）建的瘦适配 bot，绑定唯一执行者与项目，只做派发、汇总与状态追踪，不执行仓库工作；协议见 `shared/skills/local/common/executor-adapter/`。
+
+新建适配器步骤见 `CONTRIBUTING.md` 的「新增适配器 bot」。
+
 ## AI red team 领域 overlay 5 bots（`domains/ai-red-team/bots/` 下）
 
 | Bot | 角色 | Matt Pocock（M） | pstack（P） | local（L） |
@@ -47,11 +62,11 @@
 | `eval-bots` | 评测基线管理员 | tdd, research | benchmark-checklist, create-verification-skill, maintain-verification-skill, create-formal-verification-skill, statechart | benchmark-management, metric-definition |
 | `framework-bots` | 威胁框架与合规映射官 | research | — | framework-mapping, coverage-declaration, status-brief |
 
-## local 42 技能分组
+## local 43 技能分组
 
 | 分组 | 技能 |
 |---|---|
-| `local/common`（2） | bot-handoff-protocol, status-brief |
+| `local/common`（3） | bot-handoff-protocol, status-brief, executor-adapter |
 | `local/review`（1） | review-report |
 | `local/ops`（2） | release-readiness, ci-failure-triage |
 | `local/security`（2） | threat-modeling, security-checklist |

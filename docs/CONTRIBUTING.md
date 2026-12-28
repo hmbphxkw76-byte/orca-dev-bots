@@ -17,6 +17,16 @@
 4. 同步更新 `docs/SKILL-MAP.md`（如涉及技能映射）。
 5. 运行 `.\scripts\validate-skills.ps1` 确认通过。
 
+## 新增适配器 bot
+
+为协议特殊的执行者（门禁确认、会话追踪、precheck 回显等）新建瘦适配 bot 时，按 `shared/skills/local/common/executor-adapter/` 技能中的迷你骨架模板执行：
+
+1. 按骨架模板建目录：在 `bots/<executor>-bots/` 创建 `SOUL.md`、`skills.yaml`、`memory/projects.md`（扁平结构，不创建 `MEMORY.md`，安装时由模板提供）；协议细节只写在适配器内。
+2. 运行 `.\scripts\validate-skills.ps1` 确认技能引用与 frontmatter 通过。
+3. 在 lead-bots 的 `memory/projects.md` 调度路由表注册一行：项目 / 仓库路径 / 执行者 / 方式 `adapter:<适配器名>`。
+
+简单执行者不需要适配器，直接路由即可；路由层（lead-bots）不得内联任何适配器协议。
+
 ## 新增本地技能
 
 1. 在 `shared/skills/local/<group>/<name>/` 下创建技能目录，包含 `SKILL.md`。

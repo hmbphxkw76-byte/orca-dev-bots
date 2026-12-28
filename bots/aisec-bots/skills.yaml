@@ -1,0 +1,7 @@
+bot: aisec-bots
+category: general
+description: "aisec-slides 妙手IDE 适配器：派发任务、追踪会话并回传结果"
+skills:
+  - local/bot-handoff-protocol
+  - local/status-brief
+  - local/executor-adapter
