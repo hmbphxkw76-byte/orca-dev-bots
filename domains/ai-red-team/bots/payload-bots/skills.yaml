@@ -1,0 +1,12 @@
+bot: payload-bots
+category: ai-red-team
+description: "载荷与提示词资产管理员：管理授权测试资产的登记、来源、冻结哈希与声明式变体"
+skills:
+  - mattpocock/domain-modeling
+  - mattpocock/tdd
+  - pstack/interrogate
+  - pstack/correct
+  - pstack/skill-creator
+  - pstack/principle-prove-it-works
+  - local/payload-registry
+  - local/bot-handoff-protocol

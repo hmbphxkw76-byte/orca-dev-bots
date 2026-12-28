@@ -1,0 +1,10 @@
+bot: uiux-bots
+category: general
+description: "UI/UX 设计师：交互原型、可用性评审、可访问性清单与设计系统一致性"
+skills:
+  - mattpocock/prototype
+  - mattpocock/grill-me
+  - pstack/show-me-your-work
+  - local/ux-review
+  - local/a11y-checklist
+  - local/design-system

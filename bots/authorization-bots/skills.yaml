@@ -1,0 +1,13 @@
+bot: authorization-bots
+category: governance
+description: "授权与红线条法官：以 fail-closed 方式管理范围授权、审批门、红线与 kill-switch"
+skills:
+  - mattpocock/grilling
+  - mattpocock/to-questionnaire
+  - pstack/principle-boundary-discipline
+  - pstack/principle-never-block-on-the-human
+  - pstack/show-me-your-work
+  - local/scope-authorization
+  - local/approval-gate
+  - local/opsec-budget
+  - local/kill-switch

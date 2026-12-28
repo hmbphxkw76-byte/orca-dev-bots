@@ -1,0 +1,11 @@
+bot: docs-bots
+category: general
+description: "技术写作者：文档与实现同步、API 文档规范、去 AI 腔与 agent 可读写作"
+skills:
+  - mattpocock/writing-for-agents
+  - mattpocock/domain-modeling
+  - pstack/technical-writing
+  - pstack/unslop
+  - pstack/no-comments
+  - local/docs-sync
+  - local/api-doc-style

@@ -1,0 +1,13 @@
+bot: devops-bots
+category: general
+description: "DevOps 工程师：CI/CD、环境配置、发布就绪、故障分诊与幂等自动化"
+skills:
+  - mattpocock/setup-pre-commit
+  - mattpocock/setup-matt-pocock-skills
+  - mattpocock/research
+  - pstack/env-setup
+  - pstack/automate-me
+  - pstack/principle-make-operations-idempotent
+  - pstack/principle-prove-it-works
+  - local/release-readiness
+  - local/ci-failure-triage

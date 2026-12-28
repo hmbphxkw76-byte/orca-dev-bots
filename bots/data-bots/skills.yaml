@@ -1,0 +1,11 @@
+bot: data-bots
+category: general
+description: "数据工程师：领域与数据建模、SQL 迁移评审与数据校验"
+skills:
+  - mattpocock/domain-modeling
+  - mattpocock/tdd
+  - pstack/principle-model-the-domain
+  - pstack/statechart
+  - pstack/correct
+  - local/data-modeling
+  - local/sql-migration-review

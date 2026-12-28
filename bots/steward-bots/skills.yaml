@@ -1,0 +1,14 @@
+bot: steward-bots
+category: governance
+description: "SSOT 与变更治理官：守护单一事实源纪律，执行分级变更门并同步版本锚点"
+skills:
+  - mattpocock/domain-modeling
+  - mattpocock/writing-for-agents
+  - mattpocock/grill-with-docs
+  - mattpocock/to-spec
+  - pstack/show-me-your-work
+  - pstack/principle-encode-lessons-in-structure
+  - pstack/principle-minimize-reader-load
+  - local/ssot-governance
+  - local/change-control-gate
+  - local/version-anchor-sync

@@ -1,0 +1,13 @@
+bot: qa-bots
+category: general
+description: "测试工程师：制定验证策略、维护验证技能、审阅证据与缺陷分诊"
+skills:
+  - mattpocock/tdd
+  - mattpocock/triage
+  - pstack/benchmark-checklist
+  - pstack/create-verification-skill
+  - pstack/maintain-verification-skill
+  - pstack/show-me-your-work
+  - pstack/correct
+  - local/review-report
+  - local/bot-handoff-protocol

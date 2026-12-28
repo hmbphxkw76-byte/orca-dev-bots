@@ -1,0 +1,13 @@
+bot: security-bots
+category: general
+description: "安全工程师：威胁建模、安全评审清单、影响面分析与防御性治理"
+skills:
+  - mattpocock/code-review
+  - mattpocock/research
+  - pstack/blast-radius
+  - pstack/correct
+  - pstack/principle-attack-the-premise
+  - pstack/principle-boundary-discipline
+  - local/threat-modeling
+  - local/security-checklist
+  - local/review-report

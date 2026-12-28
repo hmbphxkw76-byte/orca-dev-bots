@@ -1,0 +1,20 @@
+bot: architect-bots
+category: general
+description: "系统架构师：模块边界、领域建模、设计决策与架构评审"
+skills:
+  - mattpocock/codebase-design
+  - mattpocock/domain-modeling
+  - mattpocock/grill-with-docs
+  - mattpocock/to-spec
+  - mattpocock/wayfinder
+  - mattpocock/prototype
+  - mattpocock/improve-codebase-architecture
+  - pstack/architect
+  - pstack/arena
+  - pstack/how
+  - pstack/why
+  - pstack/interrogate
+  - pstack/statechart
+  - pstack/principle-boundary-discipline
+  - pstack/principle-exhaust-the-design-space
+  - local/bot-handoff-protocol

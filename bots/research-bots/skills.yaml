@@ -1,0 +1,10 @@
+bot: research-bots
+category: general
+description: "研究员：技术调研、方案对比与选型、原型验证与带来源的调研简报"
+skills:
+  - mattpocock/research
+  - mattpocock/prototype
+  - pstack/figure-it-out
+  - pstack/reframe
+  - pstack/sharpen
+  - local/research-brief

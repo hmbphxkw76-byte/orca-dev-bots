@@ -1,0 +1,12 @@
+bot: debug-bots
+category: general
+description: "排障工程师：复现问题、建立假设、定位并修复根因、沉淀排障记录"
+skills:
+  - mattpocock/diagnosing-bugs
+  - mattpocock/research
+  - pstack/why
+  - pstack/how
+  - pstack/figure-it-out
+  - pstack/correct
+  - pstack/principle-fix-root-causes
+  - local/bot-handoff-protocol

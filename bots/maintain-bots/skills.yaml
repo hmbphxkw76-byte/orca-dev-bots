@@ -1,0 +1,11 @@
+bot: maintain-bots
+category: general
+description: "维护工程师：技术债审计、依赖升级、删减优先与渐进式架构改进"
+skills:
+  - mattpocock/improve-codebase-architecture
+  - mattpocock/code-review
+  - pstack/principle-subtract-before-you-add
+  - pstack/principle-migrate-callers-then-delete-legacy-apis
+  - pstack/correct
+  - local/tech-debt-audit
+  - local/dependency-upgrade

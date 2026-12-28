@@ -1,0 +1,13 @@
+bot: eval-bots
+category: ai-red-team
+description: "评测基线管理员：管理 benchmark、黄金样例与基线，统一定义可复现的指标口径"
+skills:
+  - mattpocock/tdd
+  - mattpocock/research
+  - pstack/benchmark-checklist
+  - pstack/create-verification-skill
+  - pstack/maintain-verification-skill
+  - pstack/create-formal-verification-skill
+  - pstack/statechart
+  - local/benchmark-management
+  - local/metric-definition

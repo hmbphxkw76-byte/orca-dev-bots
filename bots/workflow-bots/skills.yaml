@@ -1,0 +1,14 @@
+bot: workflow-bots
+category: governance
+description: "流程与账本审计官：维护需求状态机，核对账本并推动复盘改进闭环"
+skills:
+  - mattpocock/chief-of-staff
+  - mattpocock/handoff
+  - mattpocock/retro
+  - mattpocock/to-tickets
+  - pstack/reflect
+  - pstack/show-me-your-work
+  - local/workflow-ledger
+  - local/ops-improvement-loop
+  - local/status-brief
+  - local/bot-handoff-protocol

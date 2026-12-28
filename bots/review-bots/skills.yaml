@@ -1,0 +1,13 @@
+bot: review-bots
+category: general
+description: "代码评审官：Standards × Spec 双轴评审、影响面分析与结构化报告"
+skills:
+  - mattpocock/code-review
+  - mattpocock/writing-for-agents
+  - pstack/blast-radius
+  - pstack/unslop
+  - pstack/principle-attack-the-premise
+  - pstack/principle-prove-it-works
+  - pstack/principle-test-behavior-not-implementation
+  - local/review-report
+  - local/bot-handoff-protocol

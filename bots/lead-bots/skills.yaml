@@ -1,0 +1,14 @@
+bot: lead-bots
+category: general
+description: "技术负责人：规划路线、拆解任务、调度 worker、核验交付与复盘"
+skills:
+  - mattpocock/wayfinder
+  - mattpocock/to-tickets
+  - mattpocock/chief-of-staff
+  - mattpocock/handoff
+  - mattpocock/retro
+  - pstack/swarm
+  - pstack/show-me-your-work
+  - pstack/reflect
+  - local/bot-handoff-protocol
+  - local/status-brief

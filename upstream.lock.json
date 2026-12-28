@@ -1,0 +1,91 @@
+{
+  "generatedAt": "2026-12-28",
+  "upstreams": {
+    "mattpocock": {
+      "repo": "https://github.com/mattpocock/skills",
+      "license": "MIT",
+      "commit": "a4351dd7ce7ab86cc94a183efb05abaccbae2470",
+      "skills": [
+        "chief-of-staff",
+        "code-review",
+        "codebase-design",
+        "diagnosing-bugs",
+        "domain-modeling",
+        "grill-me",
+        "grill-with-docs",
+        "grilling",
+        "handoff",
+        "implement",
+        "implement-spec",
+        "improve-codebase-architecture",
+        "pr",
+        "prototype",
+        "research",
+        "retro",
+        "setup-matt-pocock-skills",
+        "setup-pre-commit",
+        "tdd",
+        "to-questionnaire",
+        "to-spec",
+        "to-tickets",
+        "triage",
+        "wayfinder",
+        "writing-for-agents"
+      ],
+      "fallbackUsed": [
+        "chief-of-staff",
+        "setup-pre-commit"
+      ]
+    },
+    "pstack": {
+      "repo": "https://github.com/backnotprop/pstack",
+      "license": "MIT",
+      "commit": "8b6f0a1f7f2bb11009816b76701f03ed5ebb56c7",
+      "skills": [
+        "architect",
+        "arena",
+        "automate-me",
+        "benchmark-checklist",
+        "blast-radius",
+        "correct",
+        "create-formal-verification-skill",
+        "create-verification-skill",
+        "env-setup",
+        "figure-it-out",
+        "how",
+        "interrogate",
+        "maintain-verification-skill",
+        "no-comments",
+        "principle-attack-the-premise",
+        "principle-boundary-discipline",
+        "principle-encode-lessons-in-structure",
+        "principle-exhaust-the-design-space",
+        "principle-fix-root-causes",
+        "principle-make-operations-idempotent",
+        "principle-migrate-callers-then-delete-legacy-apis",
+        "principle-minimize-reader-load",
+        "principle-model-the-domain",
+        "principle-never-block-on-the-human",
+        "principle-outcome-oriented-execution",
+        "principle-prove-it-works",
+        "principle-subtract-before-you-add",
+        "principle-test-behavior-not-implementation",
+        "reflect",
+        "reframe",
+        "sharpen",
+        "show-me-your-work",
+        "skill-creator",
+        "statechart",
+        "swarm",
+        "technical-writing",
+        "typescript-best-practices",
+        "unslop",
+        "why"
+      ],
+      "fallbackUsed": [
+        "env-setup",
+        "skill-creator"
+      ]
+    }
+  }
+}

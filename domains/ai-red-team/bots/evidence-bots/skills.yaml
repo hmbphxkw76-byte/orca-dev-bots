@@ -1,0 +1,13 @@
+bot: evidence-bots
+category: ai-red-team
+description: "证据与判定审计官：校验证据链与判定结论，产出 Proof Card 与报告门结论"
+skills:
+  - mattpocock/research
+  - mattpocock/code-review
+  - pstack/show-me-your-work
+  - pstack/correct
+  - pstack/benchmark-checklist
+  - local/evidence-chain-audit
+  - local/proof-card
+  - local/report-gate
+  - local/bot-handoff-protocol

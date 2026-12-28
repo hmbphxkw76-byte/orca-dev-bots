@@ -1,0 +1,17 @@
+bot: dev-bots
+category: general
+description: "开发工程师：按规格实现功能、测试先行、修复缺陷与准备 PR"
+skills:
+  - mattpocock/tdd
+  - mattpocock/implement
+  - mattpocock/implement-spec
+  - mattpocock/diagnosing-bugs
+  - mattpocock/pr
+  - mattpocock/setup-pre-commit
+  - pstack/typescript-best-practices
+  - pstack/correct
+  - pstack/no-comments
+  - pstack/principle-prove-it-works
+  - pstack/principle-test-behavior-not-implementation
+  - pstack/principle-fix-root-causes
+  - local/bot-handoff-protocol

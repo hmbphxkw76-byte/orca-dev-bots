@@ -1,0 +1,12 @@
+bot: ai-bots
+category: general
+description: "AI/LLM 工程师：prompt 评测、RAG 质量、成本评审、护栏清单与回归验证"
+skills:
+  - mattpocock/tdd
+  - mattpocock/code-review
+  - mattpocock/research
+  - pstack/benchmark-checklist
+  - local/prompt-eval
+  - local/rag-quality-review
+  - local/llm-cost-review
+  - local/guardrail-checklist

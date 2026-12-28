@@ -1,0 +1,8 @@
+bot: framework-bots
+category: ai-red-team
+description: "威胁框架与合规映射官：维护框架映射、核验版本并输出诚实的覆盖声明"
+skills:
+  - mattpocock/research
+  - local/framework-mapping
+  - local/coverage-declaration
+  - local/status-brief

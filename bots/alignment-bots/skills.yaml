@@ -1,0 +1,15 @@
+bot: alignment-bots
+category: governance
+description: "架构-实现对齐官：维护需求到验收的追踪矩阵，发现并登记漂移"
+skills:
+  - mattpocock/code-review
+  - mattpocock/domain-modeling
+  - mattpocock/writing-for-agents
+  - mattpocock/to-spec
+  - pstack/how
+  - pstack/why
+  - pstack/show-me-your-work
+  - pstack/principle-prove-it-works
+  - local/alignment-traceability
+  - local/drift-register
+  - local/acceptance-evidence-check

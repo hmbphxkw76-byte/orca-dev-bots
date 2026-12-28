@@ -1,0 +1,15 @@
+bot: product-bots
+category: general
+description: "产品经理：澄清需求、编写规格与工单、设计问卷与优先级分诊"
+skills:
+  - mattpocock/grill-me
+  - mattpocock/grilling
+  - mattpocock/to-spec
+  - mattpocock/to-tickets
+  - mattpocock/to-questionnaire
+  - mattpocock/triage
+  - mattpocock/wayfinder
+  - pstack/interrogate
+  - pstack/reframe
+  - pstack/sharpen
+  - local/bot-handoff-protocol
