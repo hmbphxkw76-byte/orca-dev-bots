@@ -108,9 +108,9 @@ orca bot create --offer --name 8-paw --purpose '<项目> 对 <执行者> 的瘦�
 |---|---|---|---|
 | 规划/路由（阶段1-2+lead+台账） | 3-plan | 38 | 就绪 |
 | 实现（阶段3） | 2-dev | 13 | 就绪 |
-| 评审/安全/测试/发布（阶段4-6） | 4-review/5-security/6-qa/7-devops | 9/10/9/8 | 建卡待接 |
-| 妙手适配器 | 8-paw | 3 | 建卡待接 |
-| 妙手 IDE（执行层） | paw（独立于 Orca agent 体系） | 93（含协作协议 bot-handoff-protocol） | 就绪 |
+| 评审/安全/测试/发布（阶段4-6） | 4-review/5-security/6-qa/7-devops | 9/10/9/8 | 就绪 |
+| 妙手适配器 | 8-paw | 3 | 就绪 |
+| 妙手 IDE（执行层） | paw（独立于 Orca agent 体系） | 93（含协作协议 bot-handoff-protocol） | **端到端已验证**：交接单经微信频道派发→妙手只读核验→回传验收通过（八阶段核对一致、只读边界遵守、--verify 7/7） |
 
 回填本表即可复用为下一个项目的部署记录。
 
