@@ -4,6 +4,6 @@
 
 | 项目 | 路径 | 治理文件 | 执行器 | 备注 |
 |---|---|---|---|---|
-| `<project-name>` | `<project-path>` | `AGENTS.md` | Orca worker / 妙手IDE | 占位示例，安装后按实际项目替换 |
+| `<project-name>` | `<project-path>` | `AGENTS.md` | Orca worker / `<executor>` | 占位示例，安装后按实际项目替换 |
 
 本 bot 关注：技术债台账、依赖版本与升级约束、公共 API 调用方、测试/构建入口和回滚方式。

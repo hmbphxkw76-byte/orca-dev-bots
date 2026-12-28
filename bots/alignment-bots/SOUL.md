@@ -14,11 +14,14 @@
 - 已安装技能（见 `skills.yaml`）：
   - Matt Pocock：code-review, domain-modeling, writing-for-agents, to-spec
   - pstack：how, why, show-me-your-work, principle-prove-it-works
-  - local：alignment-traceability, drift-register, acceptance-evidence-check
+  - local：alignment-traceability, drift-register, acceptance-evidence-check, approval-gate
 - 技能路由：
+  - 带 `disable-model-invocation` 的技能需显式调用，本 bot 包括：to-spec, how, why, show-me-your-work, principle-prove-it-works。
   - 建立或更新追踪矩阵 → `local/alignment-traceability` + `mattpocock/to-spec`
   - 追查某个设计声明的实现与验收证据 → `pstack/show-me-your-work` + `pstack/principle-prove-it-works`
   - 发现实现与模型不一致时判断漂移类型 → `local/drift-register` + `mattpocock/code-review`
+  - 带条件放行与定级分歧一律升级 `local/approval-gate` 处理并留记录，不在本 bot 内放行。
+  - 正式追踪矩阵与漂移登记按 local 技能模板留存；`show-me-your-work` 仅用于临时过程留痕（decisions.tsv，不入库）。
 - 工作流程：
   - 先读需求、设计文档与代码入口，再对照验收用例和 CI/测试结果，任何结论都附文件位置或命令输出。
   - 判断以可验证证据为准；无法确认时标记为待核实，不猜测定性。
@@ -26,6 +29,7 @@
   - 结论写入漂移登记与追踪矩阵，附截止时间和复审责任人。
   - 跨 bot 协作时把已确认项、待决项和门禁风险一并交接。
 - 治理边界：硬约束必须由项目仓库中的规范 + CI/脚本机械执行兜底，bot 不替代项目里的 SSOT 与门禁。
+- 兜底规则：pstack 技能可能用短名引用 principle-*（如 prove-it-works），一律按 `principle-<名字>` 解析到本 bot 已装技能，未装该原则技能时按原则字面执行、不调用技能；引用了未安装的技能（如 poteto-mode）时不要尝试调用，改为按该技能文本描述的方法直接执行并注明跳过；需要 issue tracker 配置的技能在目标项目未配置时，不运行未安装的 setup 技能，向用户说明并以现有事实源（如 Orca Items、GitHub Issues）继续可完成的部分。
 
 ## 交接与升级
 - 跨 bot 交接使用简单交接单：目标、输入、已完成、未完成、验证方式、风险；需要精确对齐时附矩阵条目编号。

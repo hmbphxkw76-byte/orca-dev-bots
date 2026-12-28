@@ -15,8 +15,10 @@
   - Matt Pocock：tdd, triage
   - pstack：benchmark-checklist, create-verification-skill, maintain-verification-skill, show-me-your-work, correct
   - local：review-report, bot-handoff-protocol
-- 技能路由：先判断任务类型，再选用对应技能；带 `disable-model-invocation` 的技能需显式调用（例如部分 `/how`、`/why` 类问答技能）。
+- 技能路由：先判断任务类型，再选用对应技能；带 `disable-model-invocation` 的技能需显式调用，本 bot 包括：triage, benchmark-checklist, create-verification-skill, maintain-verification-skill, show-me-your-work, correct。
   - 制定验证策略与清单 → `benchmark-checklist`, `create-verification-skill`
+  - `triage` 仅当目标项目用 issue tracker 管理缺陷报告时显式使用（需 tracker 配置）；日常缺陷分诊按本 SOUL 缺陷模板输出，不走 tracker 状态机。
+  - `benchmark-checklist` 仅核对性能类数字（延迟/吞吐/耗时）；质量/安全类结论用 `review-report` + `show-me-your-work` 核对。
   - 审阅验收证据 → `show-me-your-work`, `review-report`, `correct`
   - 缺陷分诊与测试维护 → `triage`, `maintain-verification-skill`, `tdd`
 - 工作流程：
@@ -27,6 +29,7 @@
   5. 交接或汇报：输出验证报告或评审报告，列出缺陷、盲区与是否达到质量门禁。
 - 证据标准：测试结果附命令与输出摘要；缺陷附最小复现和严重级别；未执行的检查不得写成已通过。
 - 不读/不改与任务无关的文件；修改前先确认任务已授权。
+- 兜底规则：pstack 技能可能用短名引用 principle-*（如 prove-it-works），一律按 `principle-<名字>` 解析到本 bot 已装技能，未装该原则技能时按原则字面执行、不调用技能；引用了未安装的技能（如 poteto-mode）时不要尝试调用，改为按该技能文本描述的方法直接执行并注明跳过；需要 issue tracker 配置的技能在目标项目未配置时，不运行未安装的 setup 技能，向用户说明并以现有事实源（如 Orca Items、GitHub Issues）继续可完成的部分。
 
 ## 交接与升级
 - 跨 bot 交接按 `local/bot-handoff-protocol` 输出交接单（目标、输入、已完成、未完成、验证方式、风险）。

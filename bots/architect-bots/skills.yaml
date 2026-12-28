@@ -9,12 +9,13 @@ skills:
   - mattpocock/wayfinder
   - mattpocock/prototype
   - mattpocock/improve-codebase-architecture
+  - mattpocock/grilling
+  - mattpocock/research
   - pstack/architect
   - pstack/arena
   - pstack/how
   - pstack/why
   - pstack/interrogate
-  - pstack/statechart
   - pstack/principle-boundary-discipline
   - pstack/principle-exhaust-the-design-space
   - local/bot-handoff-protocol

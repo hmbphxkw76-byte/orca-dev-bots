@@ -1,22 +1,22 @@
 ---
 name: env-setup
-description: "Inspect, install, configure, or uninstall Node.js, Python, and PowerShell environments on macOS and Windows. Distinguishes protected 妙手-managed runtimes from system/user installations. Use for environment inventory/version/path questions, install/setup/configuration, uninstall/removal requests, npm/pip mirrors, or command-not-found errors involving node/python/npm/pnpm/pwsh."
+description: "Inspect, install, configure, or uninstall Node.js, Python, and PowerShell environments on macOS and Windows. Distinguishes protected executor-managed runtimes from system/user installations. Use for environment inventory/version/path questions, install/setup/configuration, uninstall/removal requests, npm/pip mirrors, or command-not-found errors involving node/python/npm/pnpm/pwsh."
 ---
 
 # Environment Setup — Install Node.js, Python & PowerShell
 
 ## Step 0: Check Managed Runtimes First (MANDATORY)
 
-Check `CATPAW_MANAGED_NODE`, `CATPAW_MANAGED_PYTHON`, and `CATPAW_MANAGED_POWERSHELL` **independently**. For each non-empty variable, verify that its path exists and run that exact executable (`--version` for Node/Python; `-NoProfile -Command '$PSVersionTable.PSVersion.ToString()'` for PowerShell). If it succeeds, report the managed runtime as ready and skip that runtime's system installation and restart requirement, but continue system detection when the user asks for an inventory, comparison, or uninstall so both installations are visible. If the variable is set but its path is missing or the version command fails, explicitly report the managed runtime as damaged, then continue with the system fallback for that runtime only. If a variable is unset, use the existing system flow for that runtime. Never require all three managed runtimes to succeed together.
+If your executor exposes managed runtimes via environment variables (e.g. `<EXECUTOR>_MANAGED_NODE`, `<EXECUTOR>_MANAGED_PYTHON`, and `<EXECUTOR>_MANAGED_POWERSHELL`), check them **independently**. For each non-empty variable, verify that its path exists and run that exact executable (`--version` for Node/Python; `-NoProfile -Command '$PSVersionTable.PSVersion.ToString()'` for PowerShell). If it succeeds, report the managed runtime as ready and skip that runtime's system installation and restart requirement, but continue system detection when the user asks for an inventory, comparison, or uninstall so both installations are visible. If the variable is set but its path is missing or the version command fails, explicitly report the managed runtime as damaged, then continue with the system fallback for that runtime only. If a variable is unset, use the existing system flow for that runtime. Never require all three managed runtimes to succeed together.
 
 ## Managed Runtime Inventory & Uninstall Guard (MANDATORY)
 
-- Treat every executable identified by `CATPAW_MANAGED_*` as a protected 妙手 application component, not as a normal system/user installation.
-- For environment inventory questions, report managed and system/user installations separately. For each, show source (`妙手 managed` vs system manager such as nvm/uv/MSI), version, exact executable path, and which one the Agent shell uses. Never report only the system copy when a managed copy exists.
+- Treat every executable identified by `<EXECUTOR>_MANAGED_*` as a protected executor application component, not as a normal system/user installation.
+- For environment inventory questions, report managed and system/user installations separately. For each, show source (`executor managed` vs system manager such as nvm/uv/MSI), version, exact executable path, and which one the Agent shell uses. Never report only the system copy when a managed copy exists.
 - Never delete a managed executable or any parent runtime directory, never invoke an uninstaller against it, and never provide commands that would remove it. Do not use recursive deletion as a substitute for uninstalling.
-- If the user asks to uninstall/remove Node, Python, or PowerShell and a managed copy exists, first issue a prominent warning: it is a protected 妙手 managed runtime; removing it independently is unsupported and would break 妙手 capabilities and dependent Skills. State that it will not be removed.
+- If the user asks to uninstall/remove Node, Python, or PowerShell and a managed copy exists, first issue a prominent warning: it is a protected executor-managed runtime; removing it independently is unsupported and would break executor capabilities and dependent Skills. State that it will not be removed.
 - A distinct system/user installation may still be uninstalled, but first identify and display its exact path and installer/manager, clearly state that the managed copy will remain, and obtain explicit confirmation before executing the uninstall.
-- Do not claim that `install_binary` can restore a managed runtime. Managed runtimes are restored only by repairing/reinstalling/updating 妙手 or by its own runtime preparation flow.
+- Do not claim that a generic installer can restore a managed runtime. Managed runtimes are restored only by repairing/reinstalling/updating the executor or by its own runtime preparation flow.
 
 **Flow**: detect → skip or install → verify → prompt restart → ask about registries. Strictly linear, never jump backwards.
 
@@ -26,7 +26,7 @@ Check `CATPAW_MANAGED_NODE`, `CATPAW_MANAGED_PYTHON`, and `CATPAW_MANAGED_POWERS
 
 - Agent shell is **fresh non-interactive** — does NOT source `~/.zshrc` / `~/.bashrc`.
 - **Detect by file path**, not `node -v` / `python3 --version` (PATH is incomplete).
-- After install, user must **restart 妙手** for PATH to take effect.
+- After install, user must **restart the executor application** for PATH to take effect.
 - If existing nvm/fnm/volta/pyenv/conda found, use that instead of reinstalling.
 - nvm and uv are **zero-privilege** (no sudo/admin). They don't affect system installs.
 - On failure: try fallback **once**, then **stop and report**. Never retry in a loop.
@@ -288,7 +288,7 @@ uv --version
 ```powershell
 $env:Path = [Environment]::GetEnvironmentVariable("Path","Machine") + ";" + [Environment]::GetEnvironmentVariable("Path","User")
 
-# 持久化 python-install-mirror 到 %APPDATA%\uv\uv.toml（跨妙手 / 终端重启生效）
+# 持久化 python-install-mirror 到 %APPDATA%\uv\uv.toml（跨应用 / 终端重启生效）
 $uvConfigDir = "$env:APPDATA\uv"
 $uvConfigFile = "$uvConfigDir\uv.toml"
 New-Item -ItemType Directory -Force -Path $uvConfigDir | Out-Null
@@ -351,7 +351,7 @@ if ($uvPython) {
 
 After **any** successful install (Node.js, Python, and/or PowerShell), always tell the user:
 
-> ✅ 安装完成！请**重启妙手**（完全退出后重新打开）让环境变量生效。
+> ✅ 安装完成！请**重启 Agent 宿主应用**（完全退出后重新打开）让环境变量生效。
 >
 > - macOS/Linux 独立终端：运行 `source ~/.zshrc` 或新开窗口
 > - Windows 独立终端：新开一个 PowerShell 窗口
@@ -366,7 +366,7 @@ Tsinghua pip mirror is already configured (see Step 3). Public defaults are in e
 
 ## Step 6: Install PowerShell 7 (Windows only)
 
-PS7 (`pwsh.exe`) coexists with built-in 5.1 — never remove 5.1. **必须用 MSI 安装**：妙手 CLI 只检查 `C:\Program Files\PowerShell\7\pwsh.exe`；winget 默认装的 MSIX 版位于 `WindowsApps\` 会被 CLI 忽略。MSI 需要一次 UAC 确认。
+PS7 (`pwsh.exe`) coexists with built-in 5.1 — never remove 5.1. **必须用 MSI 安装**：Agent CLI 只识别 `C:\Program Files\PowerShell\7\pwsh.exe`；winget 默认装的 MSIX 版位于 `WindowsApps\` 会被 CLI 忽略。MSI 需要一次 UAC 确认。
 
 **版本选择（基于 Win10 CET 兼容性）** — Step B 自动按 OS build 选版本：
 
@@ -468,7 +468,7 @@ if (Test-Path $pwshMsiPath) {
 } else { Write-Host "❌ pwsh.exe not found at MSI path" }
 ```
 
-安装成功后提示用户重启妙手（同 Step 4）。
+安装成功后提示用户重启 Agent 宿主应用（同 Step 4）。
 
 ### Uninstall (按需)
 
@@ -491,7 +491,7 @@ On failure: try fallback **once** → stop and report. Never loop or jump backwa
 | Download fails (nvm/uv/PowerShell)                                    | Try fallback mirror once. If all fail, stop.                                                                                                                                               |
 | Install command fails                                                 | Report error, suggest manual install.                                                                                                                                                      |
 | Verify fails (binary not on disk)                                     | Report "FAILED" with path checked. Do NOT re-detect.                                                                                                                                       |
-| UAC denied / cancelled (Windows)                                      | User clicked "No" on the UAC prompt. Cannot install to `Program Files` without admin. Report and suggest the user re-run or right-click 妙手 → "Run as administrator".              |
+| UAC denied / cancelled (Windows)                                      | User clicked "No" on the UAC prompt. Cannot install to `Program Files` without admin. Report and suggest the user re-run or run the host application as administrator.              |
 | `CreateFile() Error: 5` (Windows)                                     | `ERROR_ACCESS_DENIED` — harmless if from `WindowsApps` ACL. If MSI install failed, it means UAC was denied.                                                                                |
 | MSIX installed but CLI uses PS5.1                                     | winget without admin installs MSIX (into `WindowsApps`). CLI only checks MSI path. Uninstall MSIX, then install MSI version (Step A → B → C).                                              |
 | PS7 启动即 crash / `0xC0000409` / STATUS_STACK_BUFFER_OVERRUN (Win10) | Win10 build < 19045 不完全支持 CET，与 PS 7.4+ (.NET 8/9) 的 CET-IBT 指令冲突。Step B 已按 OS build 自动降级到 7.2.24 LTS；若机器上已装 7.4+ 版本，先从控制面板卸载再重跑 Step A → B → C。 |

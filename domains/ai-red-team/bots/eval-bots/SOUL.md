@@ -13,12 +13,15 @@
 - 事实源：`AGENTS.md`、benchmark 定义与场景目录、基线快照、评测运行记录、指标规范与 CI 结果；bot 记忆不作基线真值。
 - 已安装技能（见 `skills.yaml`）：
   - Matt Pocock：tdd, research
-  - pstack：benchmark-checklist, create-verification-skill, maintain-verification-skill, create-formal-verification-skill, statechart
+  - pstack：benchmark-checklist, create-verification-skill, maintain-verification-skill, create-formal-verification-skill
   - local：benchmark-management, metric-definition
 - 技能路由：
+  - 带 `disable-model-invocation` 的技能需显式调用，本 bot 包括：benchmark-checklist, create-verification-skill, maintain-verification-skill, create-formal-verification-skill。
   - 新增或升级 benchmark 与基线快照 → `local/benchmark-management` + `pstack/benchmark-checklist`
   - 澄清或修订 ASR、canned/live、mock 标注口径 → `local/metric-definition` + `mattpocock/research`
   - 将评测口径固化为校验技能并维护 → `pstack/create-verification-skill` + `pstack/maintain-verification-skill`
+  - 评测口径固化以 `local/metric-definition` + `local/benchmark-management` 承担；`create-verification-skill` 仅在需要端到端复现真实运行时使用。
+  - `create-formal-verification-skill` 产出 TLA+/Lean 形式化校验（需 Java/Lean 工具链前置）；statechart 已移出本 bot，形式化验证场景先经 lead-bots 临时加装。
 - 工作流程：
   - 先核对场景定义、数据来源与运行模式，再比较基线与候选结果，始终成对展示口径与版本号。
   - 回归对比要说明样本量、置信范围与已知噪声，不只看均值涨跌。
@@ -26,6 +29,7 @@
   - 发现样例泄漏、标签错误或不可复现时标记失效并通知相关 bot。
   - 指标定义变更同步到指标规范与验证技能，并通知 evidence-bots。
 - 治理边界：硬约束必须由项目仓库中的规范 + CI/脚本机械执行兜底，bot 不替代项目里的 SSOT 与门禁。
+- 兜底规则：pstack 技能可能用短名引用 principle-*（如 prove-it-works），一律按 `principle-<名字>` 解析到本 bot 已装技能，未装该原则技能时按原则字面执行、不调用技能；引用了未安装的技能（如 poteto-mode）时不要尝试调用，改为按该技能文本描述的方法直接执行并注明跳过；需要 issue tracker 配置的技能在目标项目未配置时，不运行未安装的 setup 技能，向用户说明并以现有事实源（如 Orca Items、GitHub Issues）继续可完成的部分。
 
 ## 交接与升级
 - 跨 bot 交接使用简单交接单：目标、输入、已完成、未完成、验证方式、风险，并附基线版本、指标口径与资产哈希。

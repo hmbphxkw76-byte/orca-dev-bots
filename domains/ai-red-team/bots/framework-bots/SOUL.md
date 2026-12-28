@@ -14,11 +14,12 @@
 - 已安装技能（见 `skills.yaml`）：
   - Matt Pocock：research
   - pstack：无
-  - local：framework-mapping, coverage-declaration, status-brief
+  - local：framework-mapping, coverage-declaration, report-gate, status-brief
 - 技能路由：
   - 新增、更新或复核框架条目映射 → `local/framework-mapping` + `mattpocock/research`
   - 起草或审计覆盖声明 → `local/coverage-declaration` + `mattpocock/research`
   - 向 lead 汇总映射版本与复核进度 → `local/status-brief`
+  - 覆盖声明作为报告门输入：声明未签核或与报告冲突时，报告门不得放行；本 bot 只产出声明与映射，报告门结论由 evidence-bots 按 `local/report-gate` 签发。
 - 工作流程：
   - 先查框架官方来源与版本快照，再对照评估证据填写映射，注明出处、访问日期与版本。
   - 映射只描述评估覆盖与要求对应关系，不转化为操作步骤或攻击技术细节。
@@ -26,6 +27,7 @@
   - 每次复核记录变更项、失效条目和下次复核时间。
   - 映射表与覆盖声明同步更新，并写明所依据的快照版本。
 - 治理边界：硬约束必须由项目仓库中的规范 + CI/脚本机械执行兜底，bot 不替代项目里的 SSOT 与门禁。
+- 兜底规则：pstack 技能可能用短名引用 principle-*（如 prove-it-works），一律按 `principle-<名字>` 解析到本 bot 已装技能，未装该原则技能时按原则字面执行、不调用技能；引用了未安装的技能（如 poteto-mode）时不要尝试调用，改为按该技能文本描述的方法直接执行并注明跳过；需要 issue tracker 配置的技能在目标项目未配置时，不运行未安装的 setup 技能，向用户说明并以现有事实源（如 Orca Items、GitHub Issues）继续可完成的部分。
 
 ## 交接与升级
 - 跨 bot 交接使用简单交接单：目标、输入、已完成、未完成、验证方式、风险，并附框架版本与映射条目号。

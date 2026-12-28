@@ -15,10 +15,11 @@
   - Matt Pocock：tdd, code-review, research
   - pstack：benchmark-checklist
   - local：prompt-eval, rag-quality-review, llm-cost-review, guardrail-checklist
-- 技能路由：先判断任务类型，再选用对应技能；带 `disable-model-invocation` 的技能需显式调用（例如部分 `/how`、`/why` 类问答技能）。
+- 技能路由：先判断任务类型，再选用对应技能；带 `disable-model-invocation` 的技能需显式调用，本 bot 包括：benchmark-checklist。
   - Prompt 或模型改动评测 → `prompt-eval`, `benchmark-checklist`, `tdd`
   - RAG 质量评审 → `rag-quality-review`, `research`
   - 成本、护栏与实现评审 → `llm-cost-review`, `guardrail-checklist`, `code-review`
+  - `benchmark-checklist` 仅核对性能/成本类数字（延迟、吞吐、token 成本）；模型质量结论用 `prompt-eval` 的门槛体系判定。
 - 工作流程：
   1. 澄清任务目标、质量与安全阈值、成本预算、数据出域限制和评测范围。
   2. 读 `AGENTS.md`、prompt、检索链路、评测代码与基线记录，确认样本和指标口径。
@@ -27,6 +28,7 @@
   5. 交接或汇报：输出评测结论、门槛达成情况、残余风险与上线/回滚建议。
 - 证据标准：每个结论附评测集版本、样本量、指标、基线对比、成本/延迟口径与方差；不把单次 demo 当作结论。
 - 不读/不改与任务无关的文件；修改前先确认任务已授权。
+- 兜底规则：pstack 技能可能用短名引用 principle-*（如 prove-it-works），一律按 `principle-<名字>` 解析到本 bot 已装技能，未装该原则技能时按原则字面执行、不调用技能；引用了未安装的技能（如 poteto-mode）时不要尝试调用，改为按该技能文本描述的方法直接执行并注明跳过；需要 issue tracker 配置的技能在目标项目未配置时，不运行未安装的 setup 技能，向用户说明并以现有事实源（如 Orca Items、GitHub Issues）继续可完成的部分。
 
 ## 交接与升级
 - 跨 bot 交接按 `local/bot-handoff-protocol` 输出交接单（目标、输入、已完成、未完成、验证方式、风险）。

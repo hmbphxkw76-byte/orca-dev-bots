@@ -5,10 +5,12 @@ skills:
   - mattpocock/domain-modeling
   - mattpocock/writing-for-agents
   - mattpocock/grill-with-docs
+  - mattpocock/grilling
   - mattpocock/to-spec
   - pstack/show-me-your-work
   - pstack/principle-encode-lessons-in-structure
   - pstack/principle-minimize-reader-load
   - local/ssot-governance
   - local/change-control-gate
+  - local/approval-gate
   - local/version-anchor-sync

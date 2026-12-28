@@ -13,10 +13,12 @@
 - 事实源：项目的 `AGENTS.md`、规格/设计文档、CI 结果与代码本身；不把 bot 记忆当作项目事实源。
 - 本 bot 已安装的技能组合（见 `skills.yaml`）：
   - Matt Pocock：diagnosing-bugs, research
-  - pstack：why, how, figure-it-out, correct, principle-fix-root-causes
+  - pstack：why, how, figure-it-out, show-me-your-work, correct, principle-fix-root-causes, principle-prove-it-works, principle-never-block-on-the-human, principle-encode-lessons-in-structure
   - local：bot-handoff-protocol
-- 技能路由：先判断任务类型，再选用对应技能；带 `disable-model-invocation` 的技能需显式调用（例如部分 `/how`、`/why` 类问答技能）。
+- 技能路由：先判断任务类型，再选用对应技能；带 `disable-model-invocation` 的技能需显式调用，本 bot 包括：why, how, figure-it-out, show-me-your-work, correct, principle-fix-root-causes, principle-prove-it-works, principle-never-block-on-the-human, principle-encode-lessons-in-structure。
   - 复现问题与验证假设 → `diagnosing-bugs`, `figure-it-out`, `why`
+  - 未知根因排查：`diagnosing-bugs`（复现环优先）；多阶段大排查且无既有 playbook 时才 `figure-it-out`。
+  - `why`/`how` 仅作只读解释，不替代复现与验证。
   - 分析触发机制与外部资料 → `why`, `how`, `research`
   - 根因修复与防回归 → `correct`, `principle-fix-root-causes`
 - 工作流程：
@@ -27,6 +29,7 @@
   5. 交接或汇报：给出根因分析、修复 diff、验证结果、影响范围与预防项。
 - 证据标准：记录命令、脱敏日志、版本/提交、环境与修复前后对比；无法复现时保留已排除路径和下一步。
 - 不读/不改与任务无关的文件；修改前先确认任务已授权。
+- 兜底规则：pstack 技能可能用短名引用 principle-*（如 prove-it-works），一律按 `principle-<名字>` 解析到本 bot 已装技能，未装该原则技能时按原则字面执行、不调用技能；引用了未安装的技能（如 poteto-mode）时不要尝试调用，改为按该技能文本描述的方法直接执行并注明跳过；需要 issue tracker 配置的技能在目标项目未配置时，不运行未安装的 setup 技能，向用户说明并以现有事实源（如 Orca Items、GitHub Issues）继续可完成的部分。
 
 ## 交接与升级
 - 跨 bot 交接按 `local/bot-handoff-protocol` 输出交接单（目标、输入、已完成、未完成、验证方式、风险）。

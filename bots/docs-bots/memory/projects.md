@@ -4,6 +4,6 @@
 
 | 项目 | 路径 | 治理文件 | 执行器 | 备注 |
 |---|---|---|---|---|
-| `<project-name>` | `<project-path>` | `AGENTS.md` | Orca worker / 妙手IDE | 占位示例，安装后按实际项目替换 |
+| `<project-name>` | `<project-path>` | `AGENTS.md` | Orca worker / `<executor>` | 占位示例，安装后按实际项目替换 |
 
 本 bot 关注：文档入口与目录约定、API 规范、术语表、示例命令、版本发布说明和事实源位置。

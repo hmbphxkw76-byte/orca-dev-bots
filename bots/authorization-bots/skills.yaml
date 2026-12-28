@@ -11,3 +11,4 @@ skills:
   - local/approval-gate
   - local/opsec-budget
   - local/kill-switch
+  - local/ops-improvement-loop

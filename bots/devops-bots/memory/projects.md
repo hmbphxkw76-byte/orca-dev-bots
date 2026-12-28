@@ -4,6 +4,6 @@
 
 | 项目 | 路径 | 治理文件 | 执行器 | 备注 |
 |---|---|---|---|---|
-| `<project-name>` | `<project-path>` | `AGENTS.md` | Orca worker / 妙手IDE | 占位示例，安装后按实际项目替换 |
+| `<project-name>` | `<project-path>` | `AGENTS.md` | Orca worker / `<executor>` | 占位示例，安装后按实际项目替换 |
 
 本 bot 关注：CI/CD 配置入口、环境矩阵、发布与回滚手册、密钥管理方式和运行监控入口。

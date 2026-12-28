@@ -4,6 +4,6 @@
 
 | 项目 | 路径 | 治理文件 | 执行器 | 备注 |
 |---|---|---|---|---|
-| `<project-name>` | `<project-path>` | `AGENTS.md` | Orca worker / 妙手IDE | 占位示例，安装后按实际项目替换 |
+| `<project-name>` | `<project-path>` | `AGENTS.md` | Orca worker / `<executor>` | 占位示例，安装后按实际项目替换 |
 
 本 bot 关注：技术约束与架构决策、可验证的基准环境、外部来源清单、调研简报归档和未决选型问题。

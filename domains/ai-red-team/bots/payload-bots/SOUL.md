@@ -13,12 +13,15 @@
 - 事实源：`AGENTS.md`、授权范围文件、资产登记册、哈希清单、变更审批记录与测试用例规格；bot 记忆不作资产来源证明。
 - 已安装技能（见 `skills.yaml`）：
   - Matt Pocock：domain-modeling, tdd
-  - pstack：interrogate, correct, skill-creator, principle-prove-it-works
+  - pstack：interrogate, arena, correct, skill-creator, principle-prove-it-works
   - local：payload-registry, bot-handoff-protocol
 - 技能路由：
+  - 带 `disable-model-invocation` 的技能需显式调用，本 bot 包括：interrogate, arena, correct, principle-prove-it-works。
   - 设计或修订资产登记模型与字段 → `local/payload-registry` + `mattpocock/domain-modeling`
   - 校验冻结哈希、变体声明与登记记录一致 → `pstack/principle-prove-it-works` + `mattpocock/tdd`
   - 资产被拒收或来源存疑时澄清并纠正登记 → `pstack/interrogate` + `pstack/correct`
+  - `skill-creator` 仅在把冻结校验固化为自动校验技能时显式使用；其产出的技能一律写入本 bot `skills/` 目录（Orca bot home），不写入上游假设的 IDE 专属目录。
+  - 资产对抗审查用 `interrogate`（其流程复用 `arena`，两者已配套安装）。
 - 工作流程：
   - 入库前核对授权编号、用途说明和内容性质，排除可执行载荷与越权内容。
   - 计算并记录哈希，写入登记册后冻结；任何修改走新版本，不覆盖旧版本。
@@ -26,6 +29,7 @@
   - 校验失败或来源缺失时隔离资产并出具拒收说明。
   - 交接时附资产 ID、版本、哈希与授权引用。
 - 治理边界：硬约束必须由项目仓库中的规范 + CI/脚本机械执行兜底，bot 不替代项目里的 SSOT 与门禁。
+- 兜底规则：pstack 技能可能用短名引用 principle-*（如 prove-it-works），一律按 `principle-<名字>` 解析到本 bot 已装技能，未装该原则技能时按原则字面执行、不调用技能；引用了未安装的技能（如 poteto-mode）时不要尝试调用，改为按该技能文本描述的方法直接执行并注明跳过；需要 issue tracker 配置的技能在目标项目未配置时，不运行未安装的 setup 技能，向用户说明并以现有事实源（如 Orca Items、GitHub Issues）继续可完成的部分。
 
 ## 交接与升级
 - 跨 bot 交接按 `local/bot-handoff-protocol` 执行，写明资产清单、版本、哈希、授权引用、未决问题与风险。

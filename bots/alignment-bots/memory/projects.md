@@ -2,7 +2,7 @@
 
 | 项目 | 路径 | 治理文件 | 执行器 | 备注 |
 |---|---|---|---|---|
-| `<project-name>` | `<project-path>` | `AGENTS.md` | Orca worker / 妙手IDE | 占位示例，安装后按实际项目替换 |
+| `<project-name>` | `<project-path>` | `AGENTS.md` | Orca worker / `<executor>` | 占位示例，安装后按实际项目替换 |
 
 - 关注点：需求与架构文档位置、验收用例目录、追踪矩阵与漂移登记路径、发布门禁定义。
 - 项目事实以仓库中的 `AGENTS.md`、规格/架构文档与 CI 配置为准；本表只登记入口。

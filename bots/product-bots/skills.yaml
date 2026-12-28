@@ -9,7 +9,8 @@ skills:
   - mattpocock/to-questionnaire
   - mattpocock/triage
   - mattpocock/wayfinder
-  - pstack/interrogate
+  - mattpocock/domain-modeling
+  - mattpocock/research
   - pstack/reframe
   - pstack/sharpen
   - local/bot-handoff-protocol

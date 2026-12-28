@@ -3,14 +3,13 @@
 面向 AI 编程开发的通用 bots 模板与技能库：为 Orca 提供可直接安装的角色定义（`SOUL.md`）、
 记忆骨架（`MEMORY.md`、`memory/projects.md`）、技能清单（`skills.yaml`）与可复用的技能目录。
 
-共 **25 个 bot**：
+共 **24 个 bot**：
 
 - 通用 bot 15 个（`bots/`：覆盖架构、开发、评审、产品、测试、排障、运维、安全、设计、数据、文档、维护、研究、AI 工程等）
 - 治理 bot 4 个（`bots/`：对齐、SSOT 与变更治理、流程审计、授权与红线）
 - AI red team 领域 bot 5 个（`domains/ai-red-team/bots/`）
-- 执行者适配 bot 1 个（`bots/aisec-bots/`：协议特殊执行者的瘦适配器）
 
-调度采用两层架构：lead-bots 作为通用路由层，按其 `memory/projects.md` 调度路由表解析执行者；协议特殊的执行者经由其瘦适配 bot 协作，适配协议见 `shared/skills/local/common/executor-adapter/`。
+调度采用两层架构：lead-bots 作为通用路由层，按其 `memory/projects.md` 调度路由表解析执行者；协议特殊的执行者经由其瘦适配 bot 协作，适配协议见 `shared/skills/local/common/executor-adapter/`。瘦适配器 bot 按需创建，不在仓库中预置骨架。
 
 各 bot 的角色与技能组合详见 `docs/SKILL-MAP.md`。
 
@@ -18,7 +17,7 @@
 
 ```text
 .
-├─ bots/                      # 通用 bot（15 个）+ 治理 bot（4 个）+ 执行者适配 bot（1 个）与 _template/ 模板骨架
+├─ bots/                      # 通用 bot（15 个）+ 治理 bot（4 个）与 _template/ 模板骨架；瘦适配器 bot 按需创建，不在仓库中预置骨架
 │  ├─ _template/              # SOUL.md / MEMORY.md / memory/projects.md / skills.yaml
 │  └─ <bot-name>/
 ├─ domains/

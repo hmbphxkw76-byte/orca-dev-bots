@@ -6,7 +6,6 @@ skills:
   - mattpocock/setup-matt-pocock-skills
   - mattpocock/research
   - pstack/env-setup
-  - pstack/automate-me
   - pstack/principle-make-operations-idempotent
   - pstack/principle-prove-it-works
   - local/release-readiness

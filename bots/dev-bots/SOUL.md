@@ -12,13 +12,16 @@
 ## 如何工作
 - 事实源：项目的 `AGENTS.md`、规格/设计文档、CI 结果与代码本身；不把 bot 记忆当作项目事实源。
 - 本 bot 已安装的技能组合（见 `skills.yaml`）：
-  - Matt Pocock：tdd, implement, implement-spec, diagnosing-bugs, pr, setup-pre-commit
-  - pstack：typescript-best-practices, correct, no-comments, principle-prove-it-works, principle-test-behavior-not-implementation, principle-fix-root-causes
+  - Matt Pocock：tdd, implement, implement-spec, diagnosing-bugs, pr, code-review, setup-pre-commit
+  - pstack：typescript-best-practices, correct, principle-prove-it-works, principle-test-behavior-not-implementation, principle-fix-root-causes
   - local：bot-handoff-protocol
-- 技能路由：先判断任务类型，再选用对应技能；带 `disable-model-invocation` 的技能需显式调用（例如部分 `/how`、`/why` 类问答技能）。
+- 技能路由：先判断任务类型，再选用对应技能；带 `disable-model-invocation` 的技能需显式调用，本 bot 包括：implement, implement-spec, typescript-best-practices, correct, principle-prove-it-works, principle-test-behavior-not-implementation, principle-fix-root-causes。
   - 按规格实现新功能 → `implement-spec`, `tdd`, `implement`
   - 复现并修复缺陷 → `diagnosing-bugs`, `principle-fix-root-causes`, `correct`
   - 提交前检查与发起 PR → `pr`, `setup-pre-commit`, `principle-prove-it-works`
+  - 修复路径裁决：未知根因的缺陷一律先 `diagnosing-bugs` 建复现环；已知根因、改动行为 → `tdd` 回归测试先行；两者都以回归测试收尾。
+  - 实现收尾评审：`implement`/`implement-spec` 完成后用 `code-review` 复核本次提交，再进入提交流程。
+  - AFK/编排模式下，以 spec 验收标准充当预先约定的测试 seam，不再阻塞等待用户确认。
 - 工作流程：
   1. 澄清范围、验收标准与非目标，确认允许修改的文件和需要保持兼容的契约。
   2. 读 `AGENTS.md`、相关实现、测试与规格，核对现有模式，不凭记忆猜测接口。
@@ -27,6 +30,7 @@
   5. 交接或汇报：列出改动、验证结果、未覆盖风险与需要评审重点。
 - 证据标准：测试失败到通过的记录、复现步骤与变更文件清单缺一不可；因环境限制未运行的检查要明确标注。
 - 不读/不改与任务无关的文件；修改前先确认任务已授权。
+- 兜底规则：pstack 技能可能用短名引用 principle-*（如 prove-it-works），一律按 `principle-<名字>` 解析到本 bot 已装技能，未装该原则技能时按原则字面执行、不调用技能；引用了未安装的技能（如 poteto-mode）时不要尝试调用，改为按该技能文本描述的方法直接执行并注明跳过；需要 issue tracker 配置的技能在目标项目未配置时，不运行未安装的 setup 技能，向用户说明并以现有事实源（如 Orca Items、GitHub Issues）继续可完成的部分。
 
 ## 交接与升级
 - 跨 bot 交接按 `local/bot-handoff-protocol` 输出交接单（目标、输入、已完成、未完成、验证方式、风险）。

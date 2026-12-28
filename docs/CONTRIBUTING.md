@@ -76,3 +76,14 @@ lock 的 `commit` 与 `generatedAt`，不会把本地副本的改动覆盖回上
   例如 `local/<name>-override` 或直接编写新技能，并在 bot 的 `skills.yaml` 中引用本地版本。
 - 如因上游缺陷必须偏离上游或无法用本地技能替代，请在 `docs/` 或 PR 说明中写明原因、
   上游 commit 与后续跟进方式；不要静默手改 vendored 文件，否则下次 `sync-upstream.ps1` 会覆盖改动。
+
+## vendored 兼容性补丁
+
+极少数情况下，vendored 上游文件存在会导致运行时故障的缺陷，允许做**最小兼容性补丁**并在此登记：
+
+| 日期 | 文件 | 补丁内容 | 原因 |
+|---|---|---|---|
+| 2026-12-28 | `shared/skills/upstream/mattpocock/pr/SKILL.md` | 将嵌套的 `metadata.credits` 对象拍平为 `metadata.credits.skill` 等平面字符串键值（`name:` / `description:` 未动） | opencode2 要求 frontmatter `metadata` 为 string→string 平面映射，嵌套对象会导致整个技能被**静默跳过**（frontmatter 校验失败），dev-bots 引用的 `pr` 会不可用 |
+| 2026-12-28 | `shared/skills/upstream/pstack/env-setup/SKILL.md`、`shared/skills/upstream/pstack/skill-creator/` | 执行者中立化改写（移除绑定特定执行者运行环境的路径与表述），来源为本机 fallback（见 `upstream.lock.json` 的 `fallbackUsed`） | 上游仓库对应技能已不存在，fallback 副本含特定执行者的路径假设，在 Orca bot 环境下会造成"新建技能落错位置"等问题 |
+
+注意：`scripts/sync-upstream.ps1` 按文件哈希对比，下次同步 mattpocock / pstack 时上述补丁会被上游内容覆盖，**需要重新应用**。

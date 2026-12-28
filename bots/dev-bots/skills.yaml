@@ -7,10 +7,10 @@ skills:
   - mattpocock/implement-spec
   - mattpocock/diagnosing-bugs
   - mattpocock/pr
+  - mattpocock/code-review
   - mattpocock/setup-pre-commit
   - pstack/typescript-best-practices
   - pstack/correct
-  - pstack/no-comments
   - pstack/principle-prove-it-works
   - pstack/principle-test-behavior-not-implementation
   - pstack/principle-fix-root-causes

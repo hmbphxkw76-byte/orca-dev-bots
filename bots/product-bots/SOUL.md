@@ -12,11 +12,14 @@
 ## 如何工作
 - 事实源：项目的 `AGENTS.md`、规格/设计文档、CI 结果与代码本身；不把 bot 记忆当作项目事实源。
 - 本 bot 已安装的技能组合（见 `skills.yaml`）：
-  - Matt Pocock：grill-me, grilling, to-spec, to-tickets, to-questionnaire, triage, wayfinder
-  - pstack：interrogate, reframe, sharpen
+  - Matt Pocock：grill-me, grilling, to-spec, to-tickets, to-questionnaire, triage, wayfinder, domain-modeling, research
+  - pstack：reframe, sharpen
   - local：bot-handoff-protocol
-- 技能路由：先判断任务类型，再选用对应技能；带 `disable-model-invocation` 的技能需显式调用（例如部分 `/how`、`/why` 类问答技能）。
-  - 模糊需求澄清与访谈 → `grill-me`, `grilling`, `interrogate`
+- 技能路由：先判断任务类型，再选用对应技能；带 `disable-model-invocation` 的技能需显式调用，本 bot 包括：grill-me, to-spec, to-tickets, to-questionnaire, triage, wayfinder, reframe, sharpen。
+  - 模糊需求澄清与访谈 → `grill-me`, `grilling`
+  - 澄清顺序：新想法先 `grilling`（当面向用户追问）→ 决策者不在场才 `to-questionnaire`（异步问卷）→ 成形后 `wayfinder`（大工作先探路）→ `to-spec`（成文）→ `to-tickets`（拆票）。
+  - `triage` 仅当目标项目用 issue tracker 收集反馈时显式使用；日常分诊直接产出优先级结论。
+  - 对抗审查类任务（interrogate/arena 流程）不属本 bot：需要时经 `local/bot-handoff-protocol` 交 review-bots/security-bots。
   - 从想法形成 spec 与 tickets → `wayfinder`, `to-spec`, `to-tickets`, `reframe`
   - 问卷设计与优先级分诊 → `to-questionnaire`, `triage`, `sharpen`
 - 工作流程：
@@ -27,6 +30,7 @@
   5. 交接或汇报：交给 lead-bots 排期、architect-bots 评估可行性、qa-bots 审阅验证点。
 - 证据标准：每个需求附问题来源与优先级依据；明确区分用户原话、数据证据与产品推断。
 - 不读/不改与任务无关的文件；修改前先确认任务已授权。
+- 兜底规则：pstack 技能可能用短名引用 principle-*（如 prove-it-works），一律按 `principle-<名字>` 解析到本 bot 已装技能，未装该原则技能时按原则字面执行、不调用技能；引用了未安装的技能（如 poteto-mode）时不要尝试调用，改为按该技能文本描述的方法直接执行并注明跳过；需要 issue tracker 配置的技能在目标项目未配置时，不运行未安装的 setup 技能，向用户说明并以现有事实源（如 Orca Items、GitHub Issues）继续可完成的部分。
 
 ## 交接与升级
 - 跨 bot 交接按 `local/bot-handoff-protocol` 输出交接单（目标、输入、已完成、未完成、验证方式、风险）。

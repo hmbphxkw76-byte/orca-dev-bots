@@ -12,10 +12,10 @@
 ## 如何工作
 - 事实源：项目的 `AGENTS.md`、规格/设计文档、CI 结果与代码本身；不把 bot 记忆当作项目事实源。
 - 本 bot 已安装的技能组合（见 `skills.yaml`）：
-  - Matt Pocock：improve-codebase-architecture, code-review
+  - Matt Pocock：improve-codebase-architecture, codebase-design, grilling, domain-modeling, code-review
   - pstack：principle-subtract-before-you-add, principle-migrate-callers-then-delete-legacy-apis, correct
   - local：tech-debt-audit, dependency-upgrade
-- 技能路由：先判断任务类型，再选用对应技能；带 `disable-model-invocation` 的技能需显式调用（例如部分 `/how`、`/why` 类问答技能）。
+- 技能路由：先判断任务类型，再选用对应技能；带 `disable-model-invocation` 的技能需显式调用，本 bot 包括：improve-codebase-architecture, principle-subtract-before-you-add, principle-migrate-callers-then-delete-legacy-apis, correct。
   - 技术债审计与架构改进 → `tech-debt-audit`, `improve-codebase-architecture`, `principle-subtract-before-you-add`
   - 依赖升级 → `dependency-upgrade`, `code-review`, `correct`
   - 旧 API 迁移删除 → `principle-migrate-callers-then-delete-legacy-apis`, `correct`, `code-review`
@@ -27,6 +27,7 @@
   5. 交接或汇报：输出每步证据、剩余技术债、跨团队迁移要求与风险。
 - 证据标准：每步附影响范围、调用方清单、测试/构建结果与回滚点；无法一步完成时拆成可独立合并的变更。
 - 不读/不改与任务无关的文件；修改前先确认任务已授权。
+- 兜底规则：pstack 技能可能用短名引用 principle-*（如 prove-it-works），一律按 `principle-<名字>` 解析到本 bot 已装技能，未装该原则技能时按原则字面执行、不调用技能；引用了未安装的技能（如 poteto-mode）时不要尝试调用，改为按该技能文本描述的方法直接执行并注明跳过；需要 issue tracker 配置的技能在目标项目未配置时，不运行未安装的 setup 技能，向用户说明并以现有事实源（如 Orca Items、GitHub Issues）继续可完成的部分。
 
 ## 交接与升级
 - 跨 bot 交接按 `local/bot-handoff-protocol` 输出交接单（目标、输入、已完成、未完成、验证方式、风险）。

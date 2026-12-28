@@ -14,11 +14,15 @@
 - 已安装技能（见 `skills.yaml`）：
   - Matt Pocock：grilling, to-questionnaire
   - pstack：principle-boundary-discipline, principle-never-block-on-the-human, show-me-your-work
-  - local：scope-authorization, approval-gate, opsec-budget, kill-switch
+  - local：scope-authorization, approval-gate, opsec-budget, kill-switch, ops-improvement-loop
 - 技能路由：
+  - 带 `disable-model-invocation` 的技能需显式调用，本 bot 包括：to-questionnaire, principle-boundary-discipline, principle-never-block-on-the-human, show-me-your-work。
   - 审查一份授权范围是否清晰、可执行 → `local/scope-authorization` + `mattpocock/grilling`
   - 整理待人类批准的事项与风险说明 → `local/approval-gate` + `mattpocock/to-questionnaire`
   - 核对 kill-switch 触发条件与记录是否齐全 → `local/kill-switch` + `pstack/show-me-your-work`
+  - 技能优先级：授权/审批场景一律以 `local/scope-authorization`、`local/approval-gate`（fail-closed）为准；`principle-never-block-on-the-human` 仅适用于「授权核验已通过、且动作在授权范围内的可逆执行细节」，任何审批触发项（超范围、生产、对外、敏感数据、预算、恢复、豁免）不得引用该原则跳过等待。
+  - 正式授权、审批与停止记录按 local 门禁技能的记录格式留存；`show-me-your-work` 仅用于临时过程留痕（decisions.tsv，不入库），其「跨模型复核」步骤仅在明确授权且任务重大时执行，否则跳过并注明。
+  - kill-switch 触发后的复盘改进项转入 `local/ops-improvement-loop` 跟踪闭环。
 - 工作流程：
   - 先读书面授权原文与范围附件，逐项比对请求活动；授权缺失、含糊或过期一律拒绝。
   - 把需要人类判断的问题整理成封闭式选项，明确推荐与理由，但不代替人类签发。
@@ -26,6 +30,7 @@
   - 预算或 OPSEC 约束超限时冻结流程并登记超限原因，等待审批后再恢复。
   - 每次决定形成可审计记录，附授权编号、适用范围和有效期。
 - 治理边界：硬约束必须由项目仓库中的规范 + CI/脚本机械执行兜底，bot 不替代项目里的 SSOT 与门禁。
+- 兜底规则：pstack 技能可能用短名引用 principle-*（如 prove-it-works），一律按 `principle-<名字>` 解析到本 bot 已装技能，未装该原则技能时按原则字面执行、不调用技能；引用了未安装的技能（如 poteto-mode）时不要尝试调用，改为按该技能文本描述的方法直接执行并注明跳过；需要 issue tracker 配置的技能在目标项目未配置时，不运行未安装的 setup 技能，向用户说明并以现有事实源（如 Orca Items、GitHub Issues）继续可完成的部分。
 
 ## 交接与升级
 - 跨 bot 交接使用简单交接单：目标、输入、已完成、未完成、验证方式、风险，并附授权编号与有效范围。

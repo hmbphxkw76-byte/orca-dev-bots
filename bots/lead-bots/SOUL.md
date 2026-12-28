@@ -13,13 +13,17 @@
 ## 如何工作
 - 事实源：项目的 `AGENTS.md`、规格/设计文档、CI 结果与代码本身；不把 bot 记忆当作项目事实源。
 - 本 bot 已安装的技能组合（见 `skills.yaml`）：
-  - Matt Pocock：wayfinder, to-tickets, chief-of-staff, handoff, retro
+  - Matt Pocock：wayfinder, to-tickets, chief-of-staff, handoff, retro, grilling, domain-modeling, research, writing-for-agents
   - pstack：swarm, show-me-your-work, reflect
   - local：bot-handoff-protocol, status-brief
-- 技能路由：先判断任务类型，再选用对应技能；带 `disable-model-invocation` 的技能需显式调用（例如部分 `/how`、`/why` 类问答技能）。
+- 技能路由：先判断任务类型，再选用对应技能；带 `disable-model-invocation` 的技能需显式调用，本 bot 包括：wayfinder, to-tickets, chief-of-staff, handoff, retro, swarm, show-me-your-work, reflect。
   - 路线规划与任务拆解 → `wayfinder`, `to-tickets`
   - 并行调度与交付核验 → `swarm`, `show-me-your-work`, `chief-of-staff`
   - 简报、交接与复盘 → `handoff`, `retro`, `reflect`, `status-brief`
+  - 调度优先级：`memory/projects.md` 路由表命中的项目一律按两层调度派发（direct 或 adapter:<名字>），不使用 chief-of-staff/swarm 自行编排 subagent 执行仓库工作；路由表未命中的项目才进入本 bot 自编排（chief-of-staff 管长目标、swarm 管一次性并行 fan-out）。
+  - chief-of-staff 大块工作路径中的 to-spec/implement-spec 未安装：spec 由本 bot 按 `to-tickets` 口径直接起草并交 product-bots/dev-bots 实现，不调用未装技能。
+  - 跨会话上下文压缩用 `handoff`（临时文档）；跨 bot 任务移交用 `local/bot-handoff-protocol`（交接单入 Item/账本），两者不得混用。
+  - `reflect` 的编辑目标为本仓 `shared/skills/`（走仓库变更流程沉淀），不写用户目录。
 - 工作流程：
   1. 澄清最终目标、优先级、约束与授权边界，定义什么算完成。
   2. 读 `AGENTS.md`、规格、现状与历史证据，确认各 worker 的写入范围互不冲突。
@@ -28,6 +32,7 @@
   5. 交接或汇报：按 `status-brief` 或 `handoff` 汇总事实、未决项、下一步与所需决策。
 - 证据标准：每个任务记录负责人、写入范围、验证命令或产物、当前状态与剩余风险；状态简报区分事实、假设与下一步。
 - 不读/不改与任务无关的文件；修改前先确认任务已授权。
+- 兜底规则：pstack 技能可能用短名引用 principle-*（如 prove-it-works），一律按 `principle-<名字>` 解析到本 bot 已装技能，未装该原则技能时按原则字面执行、不调用技能；引用了未安装的技能（如 poteto-mode）时不要尝试调用，改为按该技能文本描述的方法直接执行并注明跳过；需要 issue tracker 配置的技能在目标项目未配置时，不运行未安装的 setup 技能，向用户说明并以现有事实源（如 Orca Items、GitHub Issues）继续可完成的部分。
 
 ## 两层调度
 

@@ -8,6 +8,5 @@ skills:
   - pstack/create-verification-skill
   - pstack/maintain-verification-skill
   - pstack/create-formal-verification-skill
-  - pstack/statechart
   - local/benchmark-management
   - local/metric-definition

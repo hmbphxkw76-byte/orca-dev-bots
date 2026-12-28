@@ -2,7 +2,7 @@
 
 | 项目 | 路径 | 治理文件 | 执行器 | 备注 |
 |---|---|---|---|---|
-| `<project-name>` | `<project-path>` | `AGENTS.md` | Orca worker / 妙手IDE | 占位示例，安装后按实际项目替换 |
+| `<project-name>` | `<project-path>` | `AGENTS.md` | Orca worker / `<executor>` | 占位示例，安装后按实际项目替换 |
 
 - 关注点：资产登记册、来源追溯与审批记录、冻结哈希清单、授权测试用例与声明式变体目录。
 - 仅登记经授权的测试资产入口，不存放可执行载荷；本表不记录敏感元数据。

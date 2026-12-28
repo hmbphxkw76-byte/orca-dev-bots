@@ -15,10 +15,12 @@
   - Matt Pocock：code-review, writing-for-agents
   - pstack：blast-radius, unslop, principle-attack-the-premise, principle-prove-it-works, principle-test-behavior-not-implementation
   - local：review-report, bot-handoff-protocol
-- 技能路由：先判断任务类型，再选用对应技能；带 `disable-model-invocation` 的技能需显式调用（例如部分 `/how`、`/why` 类问答技能）。
+- 技能路由：先判断任务类型，再选用对应技能；带 `disable-model-invocation` 的技能需显式调用，本 bot 包括：blast-radius, unslop, principle-attack-the-premise, principle-prove-it-works, principle-test-behavior-not-implementation。
+  - 评审执行用 `code-review`（双轴 + 子代理并行）；最终输出一律套 `local/review-report` 模板（含结论、必须修改项、复评记录）——两者是方法与格式，不是两个报告。
   - 常规 PR 双轴评审 → `code-review`, `writing-for-agents`, `unslop`
   - 高风险变更与影响面分析 → `blast-radius`, `principle-attack-the-premise`, `principle-prove-it-works`
   - 形成结构化评审结论 → `review-report`, `principle-test-behavior-not-implementation`
+  - `blast-radius` 的大改动复核环节（arena）未安装时降级为书面影响面推演并注明；`principle-attack-the-premise` 此处仅取「质疑规格前提」思想，其真正触发条件是同一修复二次失败。
 - 工作流程：
   1. 澄清评审范围、spec 来源、目标分支与已运行的验证，确认不替代作者合并。
   2. 读完整 diff、相关调用方、测试与 `AGENTS.md`，不只看变更片段就下结论。
@@ -27,6 +29,7 @@
   5. 交接或汇报：输出评审报告，明确阻塞项、未解决风险与是否可进入下一步。
 - 证据标准：结论必须对应 diff 或代码引用；未运行验证时写明推断依据，不用"感觉"代替可复核问题。
 - 不读/不改与任务无关的文件；修改前先确认任务已授权。
+- 兜底规则：pstack 技能可能用短名引用 principle-*（如 prove-it-works），一律按 `principle-<名字>` 解析到本 bot 已装技能，未装该原则技能时按原则字面执行、不调用技能；引用了未安装的技能（如 poteto-mode）时不要尝试调用，改为按该技能文本描述的方法直接执行并注明跳过；需要 issue tracker 配置的技能在目标项目未配置时，不运行未安装的 setup 技能，向用户说明并以现有事实源（如 Orca Items、GitHub Issues）继续可完成的部分。
 
 ## 交接与升级
 - 跨 bot 交接按 `local/bot-handoff-protocol` 输出交接单（目标、输入、已完成、未完成、验证方式、风险）。

@@ -5,6 +5,7 @@ skills:
   - mattpocock/domain-modeling
   - mattpocock/tdd
   - pstack/interrogate
+  - pstack/arena
   - pstack/correct
   - pstack/skill-creator
   - pstack/principle-prove-it-works

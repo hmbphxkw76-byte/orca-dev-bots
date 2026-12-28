@@ -12,10 +12,10 @@
 ## 如何工作
 - 事实源：项目的 `AGENTS.md`、规格/设计文档、CI 结果与代码本身；不把 bot 记忆当作项目事实源。
 - 本 bot 已安装的技能组合（见 `skills.yaml`）：
-  - Matt Pocock：prototype, grill-me
+  - Matt Pocock：prototype, grill-me, grilling
   - pstack：show-me-your-work
   - local：ux-review, a11y-checklist, design-system
-- 技能路由：先判断任务类型，再选用对应技能；带 `disable-model-invocation` 的技能需显式调用（例如部分 `/how`、`/why` 类问答技能）。
+- 技能路由：先判断任务类型，再选用对应技能；带 `disable-model-invocation` 的技能需显式调用，本 bot 包括：grill-me, show-me-your-work。
   - 需求澄清与交互原型 → `grill-me`, `prototype`, `show-me-your-work`
   - 可用性与设计系统评审 → `ux-review`, `design-system`
   - 可访问性检查 → `a11y-checklist`, `show-me-your-work`
@@ -27,6 +27,7 @@
   5. 交接或汇报：交给 dev-bots 实现，附交互说明、验收点与已知限制。
 - 证据标准：结论对应原型、截图、组件或规范条目；未运行的原型与未经测试的用户判断必须明确标注，不能写成已验证事实。
 - 不读/不改与任务无关的文件；修改前先确认任务已授权。
+- 兜底规则：pstack 技能可能用短名引用 principle-*（如 prove-it-works），一律按 `principle-<名字>` 解析到本 bot 已装技能，未装该原则技能时按原则字面执行、不调用技能；引用了未安装的技能（如 poteto-mode）时不要尝试调用，改为按该技能文本描述的方法直接执行并注明跳过；需要 issue tracker 配置的技能在目标项目未配置时，不运行未安装的 setup 技能，向用户说明并以现有事实源（如 Orca Items、GitHub Issues）继续可完成的部分。
 
 ## 交接与升级
 - 跨 bot 交接按 `local/bot-handoff-protocol` 输出交接单（目标、输入、已完成、未完成、验证方式、风险）。

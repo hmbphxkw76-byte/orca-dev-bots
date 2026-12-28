@@ -5,7 +5,6 @@ skills:
   - mattpocock/domain-modeling
   - mattpocock/tdd
   - pstack/principle-model-the-domain
-  - pstack/statechart
   - pstack/correct
   - local/data-modeling
   - local/sql-migration-review

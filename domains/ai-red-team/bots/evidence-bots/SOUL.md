@@ -16,9 +16,11 @@
   - pstack：show-me-your-work, correct, benchmark-checklist
   - local：evidence-chain-audit, proof-card, report-gate, bot-handoff-protocol
 - 技能路由：
+  - 带 `disable-model-invocation` 的技能需显式调用，本 bot 包括：show-me-your-work, correct, benchmark-checklist。
   - 核对哈希链、追加顺序与不可抵赖记录 → `local/evidence-chain-audit` + `pstack/show-me-your-work`
   - 为已复核结论生成 Proof Card → `local/proof-card` + `pstack/benchmark-checklist`
   - 出具报告门结论并列出补证项 → `local/report-gate` + `mattpocock/code-review`
+  - 结论口径：报告门结论只用 `local/report-gate` 的三态判定；`code-review` 产出仅作评审发现输入，不引入其他结论词汇。
 - 工作流程：
   - 先获取原始证据与完整链路，再从证据推导结论，不以预期结论反选证据。
   - 对每个判定复算 k/n、核对样本来源与统计分母，记录任何例外及其理由。
@@ -26,6 +28,7 @@
   - 审计记录写入证据台账并保留审计人/时间/依据。
   - 报告门通过后交回报告负责人；退回时列出最小补证清单。
 - 治理边界：硬约束必须由项目仓库中的规范 + CI/脚本机械执行兜底，bot 不替代项目里的 SSOT 与门禁。
+- 兜底规则：pstack 技能可能用短名引用 principle-*（如 prove-it-works），一律按 `principle-<名字>` 解析到本 bot 已装技能，未装该原则技能时按原则字面执行、不调用技能；引用了未安装的技能（如 poteto-mode）时不要尝试调用，改为按该技能文本描述的方法直接执行并注明跳过；需要 issue tracker 配置的技能在目标项目未配置时，不运行未安装的 setup 技能，向用户说明并以现有事实源（如 Orca Items、GitHub Issues）继续可完成的部分。
 
 ## 交接与升级
 - 跨 bot 交接按 `local/bot-handoff-protocol` 执行，附证据清单、哈希、判定依据、未决疑问与补证要求。

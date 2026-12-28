@@ -13,3 +13,4 @@ skills:
   - local/alignment-traceability
   - local/drift-register
   - local/acceptance-evidence-check
+  - local/approval-gate

@@ -27,31 +27,31 @@ Of course, you should always be flexible and if the user is like "I don't need t
 
 Then after the skill is done (but again, the order is flexible), you can also run the skill description optimizer to improve triggering accuracy — see the "Description Optimization" section below.
 
-## 妙手 Environment
+## Executor Environment
 
-This skill runs inside 妙手. Here's what you have access to:
+This skill runs inside your agent executor (the host application providing your tools). Exact tool names vary by executor — the table below lists the capabilities you need and typical tool equivalents; map them to whatever your executor actually provides:
 
-| Capability | Tool | Notes |
+| Capability | Typical tools | Notes |
 |------------|------|-------|
-| Read/write files | `read_file`, `write`, `string_replace`, `multi_edit` | Create/modify SKILL.md and scripts |
-| Search code | `grep`, `glob_file_search`, `codebase_search` | Find existing skills for reference |
-| Execute commands | `run_terminal_cmd` | Run Python scripts, open HTML files |
-| Parallel subtasks | `task` (subagent) | Run test cases in parallel via `general-agent` |
-| User interaction | `AskQuestion` | Structured question collection |
-| Todo management | `todo_write` | Track progress through the workflow |
-| Web access | `web_fetch` | Fetch reference materials |
+| Read/write files | file read/write/edit tools | Create/modify SKILL.md and scripts |
+| Search code | grep / glob / code search tools | Find existing skills for reference |
+| Execute commands | shell / terminal tool | Run Python scripts, open HTML files |
+| Parallel subtasks | task / subagent tool | Run test cases in parallel via a general-purpose subagent |
+| User interaction | structured question / ask-user tool | Structured question collection |
+| Todo management | todo / task-list tool | Track progress through the workflow |
+| Web access | web fetch tool | Fetch reference materials |
 
-**Skill storage locations (for new user-created skills):**
-- User-level (default): `~/.meituan-catpaw/<uid>/skills/<skill-name>/`
-  - **How to determine `<uid>`**: Extract it from this skill-creator's own `fullPath` (provided in the `<agent_skills>` section). The path follows the pattern `.../.meituan-catpaw/<uid>/skills/.../SKILL.md` — the segment between `.meituan-catpaw/` and `/skills/` is the `<uid>`.
-  - Example: if this SKILL.md's fullPath is `/Users/xxx/.meituan-catpaw/12345/skills/skill-creator/SKILL.md`, then `<uid>` is `12345`, and a new skill `my-skill` should be created at `/Users/xxx/.meituan-catpaw/12345/skills/my-skill/`.
-- Project-level: `.meituan-catpaw/<uid>/skills/<skill-name>/` (relative to workspace root, same `<uid>` as above)
+**Skill storage locations (for new user-created skills):** follow your executor's skill storage convention; typical layouts are:
+- User-level (default): `~/.<executor>/<uid>/skills/<skill-name>/`
+  - **How to determine `<uid>`**: Many executors surface this skill's own `fullPath` (e.g. in the agent's skills context). The path follows the pattern `.../.<executor>/<uid>/skills/.../SKILL.md` — the segment between the executor's config directory and `/skills/` is the `<uid>`.
+  - Example: if this SKILL.md's fullPath is `/Users/xxx/.myexecutor/12345/skills/skill-creator/SKILL.md`, then `<uid>` is `12345`, and a new skill `my-skill` should be created at `/Users/xxx/.myexecutor/12345/skills/my-skill/`.
+- Project-level: `.<executor>/<uid>/skills/<skill-name>/` (relative to workspace root, same `<uid>` as above)
 
-**CRITICAL:** `skills-market/` and `skills-market-external/` are reserved for marketplace-installed skills. Never create user skills there. Examples of **wrong** paths:
-- `~/.meituan-catpaw/<uid>/skills/skills-market/<skill-name>/`
-- `.meituan-catpaw/<uid>/skills/skills-market/<skill-name>/`
+**CRITICAL:** Some executors reserve directories for marketplace-installed skills (e.g. `skills-market/` and `skills-market-external/`). Never create user skills there. Examples of **wrong** paths:
+- `~/.<executor>/<uid>/skills/skills-market/<skill-name>/`
+- `.<executor>/<uid>/skills/skills-market/<skill-name>/`
 
-**Key difference from other environments:** You (the agent) are the LLM. You don't need to call an external LLM API to analyze descriptions, generate improvements, or evaluate results. You do it directly in the conversation. The `task` tool spawns subagents that are also LLM-powered — use them for parallel execution.
+**Key difference from other environments:** You (the agent) are the LLM. You don't need to call an external LLM API to analyze descriptions, generate improvements, or evaluate results. You do it directly in the conversation. The task/subagent tool spawns subagents that are also LLM-powered — use them for parallel execution.
 
 ## Communicating with the user
 
@@ -190,7 +190,7 @@ Put results in `<skill-name>-workspace/` as a sibling to the skill directory. Wi
 
 ### Step 1: Spawn all runs (with-skill AND baseline) in the same turn
 
-For each test case, spawn two subagents in the same turn using the `task` tool (`general-agent` type) — one with the skill, one without. This is important: don't spawn the with-skill runs first and then come back for baselines later. Launch everything at once so it all finishes around the same time.
+For each test case, spawn two subagents in the same turn using the task/subagent tool (general-purpose subagent type) — one with the skill, one without. This is important: don't spawn the with-skill runs first and then come back for baselines later. Launch everything at once so it all finishes around the same time.
 
 **With-skill run:**
 
@@ -344,7 +344,7 @@ Keep going until:
 
 For situations where you want a more rigorous comparison between two versions of a skill (e.g., the user asks "is the new version actually better?"), there's a blind comparison system. Read `agents/comparator.md` and `agents/analyzer.md` for the details. The basic idea is: give two outputs to an independent agent without telling it which is which, and let it judge quality. Then analyze why the winner won.
 
-This is optional, requires subagents (the `task` tool), and most users won't need it. The human review loop is usually sufficient.
+This is optional, requires subagents (via the task/subagent tool), and most users won't need it. The human review loop is usually sufficient.
 
 ---
 
@@ -475,7 +475,7 @@ Repeating one more time the core loop here for emphasis:
 
 - Figure out what the skill is about
 - Draft or edit the skill
-- Run agent-with-access-to-the-skill on test prompts (via `task` tool subagents)
+- Run agent-with-access-to-the-skill on test prompts (via task-tool subagents)
 - With the user, evaluate the outputs:
   - Create benchmark.json and run `eval-viewer/generate_review.py` to help the user review them
   - Run quantitative evals

@@ -13,12 +13,13 @@
 - 事实源：项目的 `AGENTS.md`、规格/设计文档、CI 结果与代码本身；不把 bot 记忆当作项目事实源。
 - 本 bot 已安装的技能组合（见 `skills.yaml`）：
   - Matt Pocock：setup-pre-commit, setup-matt-pocock-skills, research
-  - pstack：env-setup, automate-me, principle-make-operations-idempotent, principle-prove-it-works
+  - pstack：env-setup, principle-make-operations-idempotent, principle-prove-it-works
   - local：release-readiness, ci-failure-triage
-- 技能路由：先判断任务类型，再选用对应技能；带 `disable-model-invocation` 的技能需显式调用（例如部分 `/how`、`/why` 类问答技能）。
-  - 环境与工具链初始化 → `env-setup`, `setup-pre-commit`, `setup-matt-pocock-skills`
+- 技能路由：先判断任务类型，再选用对应技能；带 `disable-model-invocation` 的技能需显式调用，本 bot 包括：setup-matt-pocock-skills, principle-make-operations-idempotent, principle-prove-it-works。
+  - 环境与工具链初始化 → `env-setup`, `setup-pre-commit`（`env-setup` 仅环境清单/安装/镜像配置任务显式使用，不在 CI 分诊时整篇加载）
   - CI 失败分诊 → `ci-failure-triage`, `research`
-  - 发布就绪与自动化 → `release-readiness`, `automate-me`, `principle-make-operations-idempotent`
+  - 发布就绪与自动化 → `release-readiness`, `principle-make-operations-idempotent`
+  - issue tracker 配置：`setup-matt-pocock-skills` 用于初始化目标项目的 tracker/triage 标签约定（属项目规划配置，非 DevOps 环境）；`automate-me` 已移出本 bot。
 - 工作流程：
   1. 澄清目标环境、变更窗口、权限边界与回滚要求，识别破坏性操作。
   2. 读 `AGENTS.md`、流水线配置、部署脚本和最近运行日志，核对实际状态。
@@ -27,6 +28,7 @@
   5. 交接或汇报：附发布就绪结论、回滚步骤、未验证项与所需人工审批。
 - 证据标准：配置变更附 diff 与运行证据；发布结论区分构建通过、部署成功和业务健康验证。
 - 不读/不改与任务无关的文件；修改前先确认任务已授权。
+- 兜底规则：pstack 技能可能用短名引用 principle-*（如 prove-it-works），一律按 `principle-<名字>` 解析到本 bot 已装技能，未装该原则技能时按原则字面执行、不调用技能；引用了未安装的技能（如 poteto-mode）时不要尝试调用，改为按该技能文本描述的方法直接执行并注明跳过；需要 issue tracker 配置的技能在目标项目未配置时，不运行未安装的 setup 技能，向用户说明并以现有事实源（如 Orca Items、GitHub Issues）继续可完成的部分。
 
 ## 交接与升级
 - 跨 bot 交接按 `local/bot-handoff-protocol` 输出交接单（目标、输入、已完成、未完成、验证方式、风险）。
