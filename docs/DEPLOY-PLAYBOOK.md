@@ -101,6 +101,9 @@ orca bot create --offer --name 8-paw --purpose '<项目> 对 <执行者> 的瘦�
 - 初版 SOUL 写"owner 允许前只读不改"会与 dev 角色冲突 → 用骨架版授权规则。
 - `orca bot create` 的 `--name` 会与现有 bot 补全/家目录冲突 → 先 `orca bot list` + `ls ~/.orca/bots` 再定名。
 - 技能引用短名（pstack principle-*）在 SOUL 里要用全名并写兜底规则。
+- 会话瞬时状态会误报：IM 桥心跳超时曾把已 completed 的会话标成 error → 验收以最终消息、执行者完成事件与目标仓库 git status 为准，不信单次轮询状态。
+- 执行者首轮失败不判死：妙手首轮报"沙盒权限不足"即止，第二轮自行恢复并完成 → 交接单里一次失败不算终态，重试仍失败才升级。
+- 交接单必须自带项目上下文：写死仓库绝对路径 + 只读/写入边界声明（频道会话默认工作区不是目标仓库）。
 
 ## 5. 一次完成的部署（本例快照）
 
@@ -233,3 +236,36 @@ Orca 协调层专属：chief-of-staff、swarm、to-tickets、triage、wayfinder�
 4. 路由表（memory/projects.md）把该项目行的方式从 `adapter:<旧适配器>` 改为新适配器名。
 5. 按 §7.6 检查单走一遍频道桥接（首条消息注册 → 工作区存在 → 转发触发执行 → 回传可达）。
 6. 规划层（3.plan）零改动：交接单格式、验收标准、台账记录全部原样复用。
+
+## 8. 新环境从零复用清单
+
+新机器/新项目按序走完即得到与本例等价的部署（每步引用前文章节）：
+
+1. **装 repo**：clone orca-dev-bots，跑 `.\scripts\validate-skills.ps1` 确认 PASS（§1）。
+2. **建规划 bot**：`orca bot create --offer --name <N>-plan ...` → 接受后装 lead+product+architect 技能并写全量 SOUL（§2、§6 选型）。
+3. **建执行 bot（骨架同名的角色）**：`.\install.ps1 -Bot dev-bots` 等，逐阶段补齐六阶段 bot（§6）。
+4. **写实例映射**：`memory/projects.md` 登记阶段骨架 ↔ 实际 bot + 项目路由表（方式 `direct` 或 `adapter:<名>`）（§2）。
+5. **接执行层 IDE**：对照执行者契约核验 CLI；建瘦适配 bot 装 3 协议技能；写绑定段（§7）。
+6. **通频道桥**：IM 接入 → 首条消息注册会话 → 确认默认工作区存在 → 交接单带绝对路径与边界（§7.6）。
+7. **跑端到端实弹**：按 §8.1 验收清单闭环第一单（只读核验类任务最适合首单）。
+8. **登记台账**：部署快照表（§5）回填实际实例与技能数，作为该项目基线。
+
+### 8.1 端到端实弹验收清单（首单标准）
+
+首单选**只读核验**类任务（零风险、可全自动化验收），按以下清单逐项核对后视为接入成功：
+
+- [ ] 派发：交接单出站投递回执成功（accepted）
+- [ ] 注入：IM 侧消息进入执行者会话（messageCount 增长、status running）
+- [ ] 执行：会话完成（完成事件/completed，而非瞬时轮询状态，见 §4 坑）
+- [ ] 回传：最终报告送达 IM 频道且可取回（查询接口读到最终 assistant 消息）
+- [ ] 验收 A：任务要求的结构核对逐项通过（本例：八阶段顺序三方核对 order_match=True、P1–P7 读写闭合）
+- [ ] 验收 B：只读边界遵守（目标仓库 `git status` 与派发前完全一致）
+- [ ] 加分项：执行者主动加验（本例妙手自跑 `--verify --with-rehearsal` 7/7，EXIT_CODE=0）
+- [ ] 台账：交接单 → 执行 → 验收全程记入 Orca Item（状态外置，不写 MEMORY.md）
+
+### 8.2 本例验证记录（证据快照）
+
+- 交接单：只读核验 tech-context-digest 流水线（八阶段+读写映射），经 8-paw 走微信频道派发
+- 执行：妙手会话 67 条消息 2 轮（首轮"权限不足"即止，二轮自行恢复），耗时约 316s，~11.6 万 token
+- 验收：八阶段 order_match=True；P1–P7 读写闭合表齐备；`git status` 零改动；妙手自跑 --verify 7/7
+- 证据可复现：`paw query messages -c <sessionId>` 取最终报告；Orca Item #12 全程留痕
