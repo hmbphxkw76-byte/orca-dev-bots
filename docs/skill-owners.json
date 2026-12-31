@@ -57,6 +57,7 @@
     "local/scope-authorization": "authorization-bots",
     "local/kill-switch": "authorization-bots",
     "local/git-closeout": "devops-bots",
-    "local/governance-close-loop": "lead-bots"
+    "local/governance-close-loop": "lead-bots",
+    "local/skill-admission": "steward-bots"
   }
 }

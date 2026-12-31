@@ -48,7 +48,7 @@
 |---|---|---|
 | **领域知识/领域方法**（只有本项目成立） | **项目专属技能** | 放项目内 `skills/` 或 `.planning/skills/`；提示词包带 frontmatter（`name` / `description`），标注 owner 与触发场景 |
 | **重复犯的错 / 硬约束** | **优先代码化进项目门禁** | 能写成脚本/CI 检查就落成可执行门禁（verify 命令、契约测试、schema 校验）；不能代码化的写进 `AGENTS.md` 硬规则，并写清验证方式 |
-| **跨项目通用方法**（换项目仍成立） | **上收 bot 团队** | 在 orca-dev-bots 的 `shared/skills/local/<group>/<name>/` 新建/修改技能，加入 owner bot 的 `skills.yaml`，跑 `validate-skills.ps1`；项目里删除重复版本，改为按 `AGENTS.md` 契约引用 |
+| **跨项目通用方法**（换项目仍成立） | **上收 bot 团队** | 在 orca-dev-bots 的 `shared/skills/local/<group>/<name>/` 新建/修改技能（先过 `local/skill-admission` 准入检查单：扩展分级、命名落位、登记三件、防技能通胀门槛），加入 owner bot 的 `skills.yaml`，跑 `validate-skills.ps1`；项目里删除重复版本，改为按 `AGENTS.md` 契约引用 |
 
 判定口诀与 `SKILL-BOUNDARY.md` 一致：**领域能力留、门禁留、项目规则留、审计方法留；通用方法论删并归 bot 团队**。
 

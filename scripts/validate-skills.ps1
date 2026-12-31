@@ -203,6 +203,18 @@ function Test-SkillFrontmatter {
   return $null
 }
 
+function Read-StrictUtf8 {
+  param([string]$Path)
+
+  try {
+    $bytes = [System.IO.File]::ReadAllBytes($Path)
+    $strict = New-Object System.Text.UTF8Encoding($false, $true)
+    return $strict.GetString($bytes)
+  } catch {
+    return $null
+  }
+}
+
 # 1. Validate every skill reference in bot definitions.
 $yamlFiles = @(Get-BotYamlFiles)
 if ($yamlFiles.Count -eq 0) {
@@ -332,6 +344,53 @@ if (Test-Path -LiteralPath $localRoot) {
         Add-ValidationWarning ("local skill '{0}' is not referenced by template bots (allowlisted on-demand skill: {1})" -f $sd.Name, $relDir)
       } else {
         Add-ValidationWarning ("orphan local skill not referenced by any bot skills.yaml: local/{0} ({1})" -f $sd.Name, $relDir)
+      }
+    }
+  }
+}
+
+# 1d. Skill scripts: any skill directory with scripts/ is checked file by file:
+#     script files exist, are strictly UTF-8 readable, and repo-authored local skill
+#     scripts contain no hardcoded drive-letter absolute paths (regex [A-Za-z]:\).
+#     Vendored upstream scripts are checked for existence and UTF-8 only: they are
+#     read-only upstream copies and some contain regex/escape text that would
+#     false-positive a raw drive-letter scan.
+$sharedSkillsRoot = Join-Path $RepoRoot 'shared\skills'
+if (Test-Path -LiteralPath $sharedSkillsRoot) {
+  $allSkillDirs = @(Get-ChildItem -LiteralPath $sharedSkillsRoot -Recurse -Directory -ErrorAction SilentlyContinue |
+    Where-Object { Test-Path -LiteralPath (Join-Path $_.FullName 'SKILL.md') } |
+    Sort-Object FullName)
+  $localPrefix = ($localRoot.TrimEnd('\', '/') + '\')
+  $drivePathPattern = '[A-Za-z]:\\'
+  $scriptFileCount = 0
+  foreach ($skillDir in $allSkillDirs) {
+    $scriptsDir = Join-Path $skillDir.FullName 'scripts'
+    if (-not (Test-Path -LiteralPath $scriptsDir -PathType Container)) { continue }
+    $scriptFiles = @(Get-ChildItem -LiteralPath $scriptsDir -Recurse -File -ErrorAction SilentlyContinue | Sort-Object FullName)
+    if ($scriptFiles.Count -eq 0) {
+      Add-ValidationError ("{0}: scripts directory has no script files" -f $scriptsDir.Substring($RepoRoot.Length).TrimStart('\'))
+      continue
+    }
+    $isLocalSkill = $skillDir.FullName.StartsWith($localPrefix, [System.StringComparison]::OrdinalIgnoreCase) -or ($skillDir.FullName -ieq $localRoot)
+    foreach ($scriptFile in $scriptFiles) {
+      $scriptFileCount++
+      $relScript = $scriptFile.FullName.Substring($RepoRoot.Length).TrimStart('\')
+      if (-not (Test-Path -LiteralPath $scriptFile.FullName -PathType Leaf)) {
+        Add-ValidationError ("{0}: script file is missing" -f $relScript)
+        continue
+      }
+      $text = Read-StrictUtf8 -Path $scriptFile.FullName
+      if ($null -eq $text) {
+        Add-ValidationError ("{0}: script is not readable as UTF-8" -f $relScript)
+        continue
+      }
+      if (-not $isLocalSkill) { continue }
+      $lineNo = 0
+      foreach ($line in ($text -split "`n")) {
+        $lineNo++
+        if ($line -match $drivePathPattern) {
+          Add-ValidationError ("{0}:{1}: script hardcodes a drive-letter absolute path" -f $relScript, $lineNo)
+        }
       }
     }
   }

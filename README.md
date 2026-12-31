@@ -32,9 +32,9 @@
 │     ├─ upstream/
 │     │  ├─ mattpocock/       # 来自 mattpocock/skills 的 vendored 技能（MIT）
 │     │  └─ pstack/           # 来自 backnotprop/pstack 的 vendored 技能（MIT）
-│     └─ local/               # 本仓自写技能 45 个（含 local/ops/git-closeout、local/governance/governance-close-loop）
+│     └─ local/               # 本仓自写技能 46 个（含 local/ops/git-closeout、local/governance/governance-close-loop、local/governance/skill-admission）
 ├─ scripts/
-│  ├─ validate-skills.ps1     # 校验技能引用、frontmatter、SOUL 技能提及、本地技能与 lock，输出 owner 报告
+│  ├─ validate-skills.ps1     # 校验技能引用、frontmatter、SOUL 技能提及、技能 scripts/、本地技能与 lock，输出 owner 报告
 │  ├─ check-team-rules.ps1    # 本仓 P0 首要规则守卫（SOUL 区块位置/一致性、无项目泄漏、模板/安装/文档）
 │  ├─ doctor-installed.ps1    # 只读对比已安装实例技能与仓库模板的偏差
 │  └─ sync-upstream.ps1       # 同步上游 vendored 技能
@@ -62,7 +62,7 @@
 
 上游技能仅 vendored `upstream.lock.json` 中白名单列出的目录（mattpocock 25 个、pstack 39 个），
 保留各自 `LICENSE` 与 `THIRD-PARTY-NOTICES.md` 署名。`shared/skills/upstream/` 下的文件不要直接手改。
-全仓共 109 个技能目录（vendored 64 + local 45）；通用方法由 bot 团队承载，项目只留领域能力/门禁/规则，见 `docs/SKILL-BOUNDARY.md`。
+全仓共 110 个技能目录（vendored 64 + local 46）；通用方法由 bot 团队承载，项目只留领域能力/门禁/规则，见 `docs/SKILL-BOUNDARY.md`。
 
 ## 快速开始
 
