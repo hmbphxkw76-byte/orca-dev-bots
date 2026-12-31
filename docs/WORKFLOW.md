@@ -1,5 +1,7 @@
 # 开发流程流水线
 
+> **首要规则（P0 · 技能分层）**：通用方法（怎么规划/改码/评审/验证/收口）由 bot 团队已装技能统一承载；项目仓库只放产品能力/领域技能、可执行门禁（verify 命令+CI）、领域规则（AGENTS.md）、项目专属审计方法与验收证据、唤醒词表；项目内不重复建设通用技能；bot 通用技能不内联项目名/项目路径，项目差异通过 AGENTS.md 参数注入；通用缺口上收 orca-dev-bots，项目不依赖本仓。单一事实源：`shared/rules/TEAM-RULES.md`；规则详情：`docs/SKILL-BOUNDARY.md`。
+
 本文定义 bots 的软件开发流程流水线：六个阶段、每阶段执行 bot、退出证据与门禁。阶段定义为通用层；某项目各阶段的实际 bot 与执行者由 lead-bots 按路由表解析（见「路由」）。
 
 ## 阶段表
@@ -27,6 +29,14 @@
 
 - lead-bots 按 `memory/projects.md` 调度路由表解析每阶段的实际 bot 与执行者（两层调度：`direct` 或 `adapter:<适配器名>`）。
 - 本文件的阶段定义为通用层，执行 bot 列保持通用骨架名；实例映射只在安装后的 bot 家目录维护，不写入本文件。
+
+## 技能分层与项目接入
+
+通用方法层（怎么规划、改码、评审、验证、收口）由 bot 团队技能统一承载，跨项目维护一份；项目只保留领域能力/项目专属技能、可执行门禁（verify 命令、契约/阶段门代码）、领域规则与硬约束、项目专属治理审计方法与验收证据、唤醒词表。规则全文与删/留判定清单见 [`SKILL-BOUNDARY.md`](SKILL-BOUNDARY.md)。
+
+项目接入按 [`templates/PROJECT-AGENTS-TEMPLATE.md`](templates/PROJECT-AGENTS-TEMPLATE.md) 在项目 `AGENTS.md` 写入：阶段 → bot/技能路由表、项目门禁命令、项目专属技能清单、唤醒词表；不把 bot 团队技能复制进项目。bot 通用技能（如 `local/git-closeout`、`local/governance-close-loop`）只从项目 `AGENTS.md` 读取项目差异参数，不内联项目规则。
+
+新项目从零接入、立项、立 CI/CD 门禁与技能/治理沉淀的完整步骤见 [`NEW-PROJECT-BOOTSTRAP.md`](NEW-PROJECT-BOOTSTRAP.md)（文档链：边界规则 → 项目模板 → 启动指南 → 实例部署）。
 
 ## 门禁裁决
 

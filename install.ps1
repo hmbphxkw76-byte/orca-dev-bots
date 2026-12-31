@@ -5,7 +5,8 @@ param(
   [switch]$Force,
   [switch]$Prune,
   [switch]$IncludeUnmarked,
-  [string]$Skill
+  [string]$Skill,
+  [string]$BotsRoot = (Join-Path $env:USERPROFILE '.orca\bots')
 )
 
 $ErrorActionPreference = 'Stop'
@@ -17,6 +18,57 @@ $RepoRoot = $ScriptDir
 # -Prune only removes skill directories that carry this marker, so skills
 # installed by hand (without the marker) are never touched.
 $InstalledFromMarkerName = '.installed-from'
+
+# Canonical managed block for the P0 team rules (source of truth: shared/rules/TEAM-RULES.md).
+$TeamRulesSource = Join-Path $RepoRoot 'shared\rules\TEAM-RULES.md'
+$TeamRulesBlockPattern = '(?s)<!-- BEGIN team-rules -->.*?<!-- END team-rules -->'
+
+function Get-TeamRulesBlock {
+  if (-not (Test-Path -LiteralPath $TeamRulesSource)) {
+    throw ("team rules source not found: {0}" -f $TeamRulesSource)
+  }
+  $raw = [System.IO.File]::ReadAllText($TeamRulesSource, [System.Text.Encoding]::UTF8)
+  $match = [regex]::Match($raw, $TeamRulesBlockPattern)
+  if (-not $match.Success) {
+    throw ("team-rules managed block markers not found in {0}" -f $TeamRulesSource)
+  }
+  return (($match.Value -replace "`r`n", "`n").TrimEnd("`n"))
+}
+
+function Set-SoulTeamRulesBlock {
+  param(
+    [string]$SoulPath,
+    [string]$Block
+  )
+
+  $utf8NoBom = New-Object System.Text.UTF8Encoding($false)
+  $text = ''
+  if (Test-Path -LiteralPath $SoulPath) {
+    $text = [System.IO.File]::ReadAllText($SoulPath, [System.Text.Encoding]::UTF8)
+  }
+  $normalizedText = $text -replace "`r`n", "`n"
+  $normalizedBlock = $Block -replace "`r`n", "`n"
+  # Remove any existing block(s), then place the canonical block at the top
+  # (after the title line) so it is always visible in the first screen.
+  $normalizedText = [regex]::Replace($normalizedText, '(?s)\n?<!-- BEGIN team-rules -->.*?<!-- END team-rules -->\n?', "`n")
+  $normalizedText = $normalizedText.TrimEnd("`n")
+  $firstNewline = $normalizedText.IndexOf("`n")
+  if ($firstNewline -ge 0) {
+    $firstLine = $normalizedText.Substring(0, $firstNewline).TrimEnd()
+    $rest = $normalizedText.Substring($firstNewline + 1).TrimStart("`n")
+    if ($rest -ne '') {
+      $normalizedText = $firstLine + "`n`n" + $normalizedBlock + "`n`n" + $rest + "`n"
+    } else {
+      $normalizedText = $firstLine + "`n`n" + $normalizedBlock + "`n"
+    }
+  } elseif ($normalizedText -ne '') {
+    $normalizedText = $normalizedText.Trim() + "`n`n" + $normalizedBlock + "`n"
+  } else {
+    $normalizedText = $normalizedBlock + "`n"
+  }
+  $out = $normalizedText -replace "`n", "`r`n"
+  [System.IO.File]::WriteAllText($SoulPath, $out, $utf8NoBom)
+}
 
 function Read-SkillsYaml {
   param([string]$Path)
@@ -272,7 +324,7 @@ function Install-BotDefinition {
   param([pscustomobject]$Def)
 
   $name = $Def.Name
-  $botHome = Join-Path $env:USERPROFILE (".orca\bots\{0}" -f $name)
+  $botHome = Join-Path $BotsRoot $name
   $preview = $WhatIfPreference
 
   if (-not (Test-Path -LiteralPath $botHome -PathType Container)) {
@@ -291,17 +343,41 @@ function Install-BotDefinition {
     Write-Host ("Installing bot '{0}' -> {1}" -f $name, $botHome)
   }
 
-  # SOUL.md is always updated.
+  # SOUL.md: preserve instance content; only replace/append the managed team-rules block.
   $soulSrc = Join-Path $Def.Dir 'SOUL.md'
   if (-not (Test-Path -LiteralPath $soulSrc)) {
     Write-Host ("ERROR: [{0}] missing SOUL.md: {1}" -f $name, $soulSrc)
     return $false
   }
+  $teamRulesBlock = Get-TeamRulesBlock
+  $soulDst = Join-Path $botHome 'SOUL.md'
   if ($preview) {
-    Write-Host "  would update SOUL.md"
+    if (Test-Path -LiteralPath $soulDst) {
+      Write-Host "  would update SOUL.md team-rules managed block (preserve existing content)"
+    } else {
+      Write-Host "  would install SOUL.md from template with team-rules managed block"
+    }
   } else {
-    Copy-Item -LiteralPath $soulSrc -Destination (Join-Path $botHome 'SOUL.md') -Force
-    Write-Host "  updated SOUL.md"
+    if (-not (Test-Path -LiteralPath $soulDst)) {
+      Copy-Item -LiteralPath $soulSrc -Destination $soulDst -Force
+    }
+    Set-SoulTeamRulesBlock -SoulPath $soulDst -Block $teamRulesBlock
+    Write-Host "  updated SOUL.md team-rules managed block (preserved instance content)"
+  }
+
+  # Team rules: install the single-source rule body into bot home root.
+  $rulesSrc = $TeamRulesSource
+  if (-not (Test-Path -LiteralPath $rulesSrc)) {
+    Write-Host ("ERROR: [{0}] missing team rules source: {1}" -f $name, $rulesSrc)
+    return $false
+  }
+  $rulesDst = Join-Path $botHome 'TEAM-RULES.md'
+  if ($preview) {
+    Write-Host "  would install TEAM-RULES.md (P0 team rules)"
+  } else {
+    Copy-Item -LiteralPath $rulesSrc -Destination $rulesDst -Force
+    $rulesNotice = -join ([char[]]@(0x5DF2, 0x5199, 0x5165, 0x9996, 0x8981, 0x89C4, 0x5219))
+    Write-Host ("  installed TEAM-RULES.md (P0 team rules; {0})" -f $rulesNotice)
   }
 
   $templateDir = Join-Path $RepoRoot 'bots\_template'
@@ -432,9 +508,9 @@ if ($IncludeUnmarked -and -not $Prune) {
   exit 2
 }
 if ((-not $All) -and [string]::IsNullOrWhiteSpace($Bot)) {
-  Write-Host "Usage: install.ps1 -Bot <name> [-Force] [-Prune [-IncludeUnmarked]] [-WhatIf]"
-  Write-Host "       install.ps1 -All [-Force] [-Prune [-IncludeUnmarked]] [-WhatIf]"
-  Write-Host "       install.ps1 -Bot <name> -Skill <source>/<name> [-WhatIf]"
+  Write-Host "Usage: install.ps1 -Bot <name> [-Force] [-Prune [-IncludeUnmarked]] [-WhatIf] [-BotsRoot <path>]"
+  Write-Host "       install.ps1 -All [-Force] [-Prune [-IncludeUnmarked]] [-WhatIf] [-BotsRoot <path>]"
+  Write-Host "       install.ps1 -Bot <name> -Skill <source>/<name> [-WhatIf] [-BotsRoot <path>]"
   exit 2
 }
 
@@ -448,7 +524,7 @@ if (-not [string]::IsNullOrWhiteSpace($Skill)) {
     exit 1
   }
 
-  $skillBotHome = Join-Path $env:USERPROFILE (".orca\bots\{0}" -f $Bot)
+  $skillBotHome = Join-Path $BotsRoot $Bot
   if (-not (Test-Path -LiteralPath $skillBotHome -PathType Container)) {
     $parsedForPurpose = Read-SkillsYaml -Path $skillTargetDef.Yaml
     $purpose = '<purpose>'

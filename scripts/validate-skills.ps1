@@ -7,10 +7,16 @@ $ScriptDir = Split-Path -Parent $MyInvocation.MyCommand.Path
 $RepoRoot = Split-Path -Parent $ScriptDir
 
 $errors = New-Object System.Collections.ArrayList
+$warnings = New-Object System.Collections.ArrayList
 
 function Add-ValidationError {
   param([string]$Message)
   [void]$errors.Add($Message)
+}
+
+function Add-ValidationWarning {
+  param([string]$Message)
+  [void]$warnings.Add($Message)
 }
 
 function Read-SkillsYaml {
@@ -204,8 +210,11 @@ if ($yamlFiles.Count -eq 0) {
 }
 
 $checkedSkills = @{}
+$refToBots = @{}
 foreach ($yaml in $yamlFiles) {
   $relYaml = $yaml.Substring($RepoRoot.Length).TrimStart('\')
+  $botDir = Split-Path -Parent $yaml
+  $botName = Split-Path -Leaf $botDir
   $refs = @(Read-SkillsYaml -Path $yaml)
   if ($refs.Count -eq 0) {
     Add-ValidationError ("{0}: skills list is empty" -f $relYaml)
@@ -213,6 +222,13 @@ foreach ($yaml in $yamlFiles) {
   }
 
   foreach ($ref in $refs) {
+    if (-not $refToBots.ContainsKey($ref)) {
+      $refToBots[$ref] = New-Object System.Collections.ArrayList
+    }
+    if (@($refToBots[$ref]) -notcontains $botName) {
+      [void]$refToBots[$ref].Add($botName)
+    }
+
     $resolved = Resolve-SkillRef -Ref $ref
     if (-not $resolved.Ok) {
       Add-ValidationError ("{0}: {1}" -f $relYaml, $resolved.Error)
@@ -226,6 +242,97 @@ foreach ($yaml in $yamlFiles) {
     $frontmatterError = Test-SkillFrontmatter -SkillMd (Join-Path $resolved.Path 'SKILL.md')
     if ($frontmatterError) {
       Add-ValidationError ("{0}: {1} ({2})" -f $relYaml, $frontmatterError, $resolved.Path.Substring($RepoRoot.Length).TrimStart('\'))
+    }
+  }
+
+  # 1b. SOUL.md skill mentions must resolve to this bot's skills.yaml and to the repo.
+  $soulPath = Join-Path $botDir 'SOUL.md'
+  if (-not (Test-Path -LiteralPath $soulPath)) {
+    Add-ValidationError ("{0}: missing SOUL.md" -f $relYaml)
+  } else {
+    $soulLines = @(Get-Content -LiteralPath $soulPath -Encoding UTF8)
+    $sourceMap = @{ 'Matt Pocock' = 'mattpocock'; 'pstack' = 'pstack'; 'local' = 'local' }
+    foreach ($soulLine in $soulLines) {
+      # Fullwidth colon (\uFF1A) is used in the "installed skills" list.
+      if ($soulLine -match '^\s*-\s*(Matt Pocock|pstack|local)\s*[\uFF1A:]\s*(.*)$') {
+        $src = $sourceMap[$Matches[1]]
+        $rest = $Matches[2].Trim()
+        if ($rest -eq '' -or $rest -match '^[\s\u2014\u2013\u65E0-]+$') { continue }
+        foreach ($part in ($rest -split '[,\uFF0C]')) {
+          $skillName = $part.Trim()
+          if ($skillName -eq '') { continue }
+          $mentionRef = "{0}/{1}" -f $src, $skillName
+          if (@($refs) -notcontains $mentionRef) {
+            Add-ValidationError ("{0}: SOUL.md mentions '{1}' not declared in skills.yaml" -f $relYaml, $mentionRef)
+          }
+        }
+      }
+    }
+
+    $soulRaw = ($soulLines -join "`n")
+    foreach ($m in [regex]::Matches($soulRaw, '`((?:local|mattpocock|pstack)/[A-Za-z0-9_-]+)`')) {
+      $mentionRef = $m.Groups[1].Value
+      $resolvedMention = Resolve-SkillRef -Ref $mentionRef
+      if (-not $resolvedMention.Ok) {
+        Add-ValidationError ("{0}: SOUL.md references unresolvable skill '{1}': {2}" -f $relYaml, $mentionRef, $resolvedMention.Error)
+      }
+    }
+  }
+}
+
+# 1c. Local skills: every skill directory has SKILL.md, no orphan local skill (warn).
+$localRoot = Join-Path $RepoRoot 'shared\skills\local'
+$localSkillDirs = @()
+if (Test-Path -LiteralPath $localRoot) {
+  $localSkillDirs = @(Get-ChildItem -LiteralPath $localRoot -Recurse -Directory -ErrorAction SilentlyContinue |
+    Where-Object { Test-Path -LiteralPath (Join-Path $_.FullName 'SKILL.md') } |
+    Sort-Object FullName)
+
+  $localAllDirs = @(Get-ChildItem -LiteralPath $localRoot -Recurse -Directory -ErrorAction SilentlyContinue)
+  foreach ($dir in $localAllDirs) {
+    $isSkillDir = $false
+    foreach ($sd in $localSkillDirs) {
+      if ($sd.FullName -ieq $dir.FullName) { $isSkillDir = $true; break }
+    }
+    if ($isSkillDir) { continue }
+    if ($dir.Parent.FullName -ieq $localRoot) { continue } # group directory (e.g. local/ops)
+    $isAncestor = $false
+    $isDescendant = $false
+    foreach ($sd in $localSkillDirs) {
+      if ($sd.FullName.StartsWith($dir.FullName + '\', [System.StringComparison]::OrdinalIgnoreCase)) { $isAncestor = $true }
+      if ($dir.FullName.StartsWith($sd.FullName + '\', [System.StringComparison]::OrdinalIgnoreCase)) { $isDescendant = $true }
+    }
+    if ($isAncestor -or $isDescendant) { continue } # group-like dir or auxiliary dir inside a skill
+    $relDir = $dir.FullName.Substring($RepoRoot.Length).TrimStart('\')
+    Add-ValidationError ("local skill directory has no SKILL.md: {0}" -f $relDir)
+  }
+
+  $referencedLocalNames = @{}
+  foreach ($ref in $refToBots.Keys) {
+    if ($ref -match '^local/(.+)$') { $referencedLocalNames[$Matches[1]] = $true }
+  }
+  $onDemandLocalAllowlist = @('executor-adapter')
+  $seenLocalNames = @{}
+  foreach ($sd in $localSkillDirs) {
+    $relDir = $sd.FullName.Substring($RepoRoot.Length).TrimStart('\')
+    $nameKey = $sd.Name.ToLowerInvariant()
+    if ($seenLocalNames.ContainsKey($nameKey)) {
+      Add-ValidationError ("duplicate local skill name '{0}': {1}" -f $sd.Name, $relDir)
+    }
+    $seenLocalNames[$nameKey] = $true
+
+    $skillKey = $sd.FullName.ToLowerInvariant()
+    if (-not $checkedSkills.ContainsKey($skillKey)) {
+      $fmError = Test-SkillFrontmatter -SkillMd (Join-Path $sd.FullName 'SKILL.md')
+      if ($fmError) { Add-ValidationError ("{0}: {1}" -f $relDir, $fmError) }
+    }
+
+    if (-not $referencedLocalNames.ContainsKey($sd.Name)) {
+      if ($onDemandLocalAllowlist -contains $sd.Name) {
+        Add-ValidationWarning ("local skill '{0}' is not referenced by template bots (allowlisted on-demand skill: {1})" -f $sd.Name, $relDir)
+      } else {
+        Add-ValidationWarning ("orphan local skill not referenced by any bot skills.yaml: local/{0} ({1})" -f $sd.Name, $relDir)
+      }
     }
   }
 }
@@ -283,6 +390,47 @@ if (-not (Test-Path -LiteralPath $installPath)) {
   }
 }
 
+# 4. Duplicate skill matrix and owner report (read-only output).
+$ownerMap = @{}
+$ownerPath = Join-Path $RepoRoot 'docs\skill-owners.json'
+if (Test-Path -LiteralPath $ownerPath) {
+  try {
+    $ownerJson = Get-Content -LiteralPath $ownerPath -Raw -Encoding UTF8 | ConvertFrom-Json
+    if ($ownerJson.owners) {
+      foreach ($ownerProp in $ownerJson.owners.PSObject.Properties) {
+        $ownerMap[$ownerProp.Name] = [string]$ownerProp.Value
+      }
+    }
+  } catch {
+    Add-ValidationError ("docs/skill-owners.json is not valid JSON: {0}" -f $_.Exception.Message)
+  }
+} else {
+  Add-ValidationWarning "docs/skill-owners.json is missing; duplicate skills will show owner as (unassigned)"
+}
+
+Write-Output "Duplicate skill matrix and owners (read-only):"
+$duplicateRefs = @($refToBots.Keys | Where-Object { @($refToBots[$_] | Sort-Object -Unique).Count -gt 1 } | Sort-Object)
+foreach ($dupRef in $duplicateRefs) {
+  $dupBots = @($refToBots[$dupRef] | Sort-Object -Unique)
+  $owner = '(unassigned)'
+  if ($ownerMap.ContainsKey($dupRef)) {
+    $owner = $ownerMap[$dupRef]
+    if ($dupBots -notcontains $owner) {
+      Add-ValidationWarning ("owner '{0}' of duplicate skill '{1}' does not reference it in skills.yaml" -f $owner, $dupRef)
+    }
+  } else {
+    Add-ValidationWarning ("duplicate skill has no owner mapping: {0}" -f $dupRef)
+  }
+  Write-Output ("  {0} x{1} owner={2} bots={3}" -f $dupRef, $dupBots.Count, $owner, ($dupBots -join ','))
+}
+Write-Output ("  duplicated refs: {0}" -f $duplicateRefs.Count)
+
+if ($warnings.Count -gt 0) {
+  foreach ($warn in $warnings) {
+    Write-Output ("WARN: {0}" -f $warn)
+  }
+}
+
 if ($errors.Count -gt 0) {
   Write-Output ("FAIL: {0} error(s)" -f $errors.Count)
   foreach ($err in $errors) {
@@ -292,4 +440,5 @@ if ($errors.Count -gt 0) {
 }
 
 Write-Output ("PASS: validated {0} bot definition(s), {1} referenced skill(s), upstream.lock.json, and install.ps1" -f $yamlFiles.Count, $checkedSkills.Count)
+Write-Output ("SUMMARY: local skill dirs={0}; duplicated refs={1}; warnings={2}" -f $localSkillDirs.Count, $duplicateRefs.Count, $warnings.Count)
 exit 0

@@ -1,0 +1,17 @@
+name: skill-boundary
+
+# Copy this file to <project>/.github/workflows/skill-boundary.yml
+# and copy check-skill-boundary.ps1 to <project>/scripts/check-skill-boundary.ps1.
+on:
+  push:
+  pull_request:
+
+jobs:
+  check:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check skill boundary (AGENTS.md contract + no shadow generic skills)
+        shell: powershell
+        # Remove -RequireVerifyCommand while bootstrapping if the verify command is not ready yet.
+        run: .\scripts\check-skill-boundary.ps1 -ProjectRoot . -RequireVerifyCommand

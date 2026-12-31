@@ -1,5 +1,9 @@
 # 安装指南
 
+> **首要规则（P0 · 技能分层）**：通用方法（怎么规划/改码/评审/验证/收口）由 bot 团队已装技能统一承载；项目仓库只放产品能力/领域技能、可执行门禁（verify 命令+CI）、领域规则（AGENTS.md）、项目专属审计方法与验收证据、唤醒词表；项目内不重复建设通用技能；bot 通用技能不内联项目名/项目路径，项目差异通过 AGENTS.md 参数注入；通用缺口上收 orca-dev-bots，项目不依赖本仓。
+>
+> 规则本体：`shared/rules/TEAM-RULES.md`；规则详情：`docs/SKILL-BOUNDARY.md`；项目接入模板：`docs/templates/PROJECT-AGENTS-TEMPLATE.md`。**装完即生效**：`install.ps1` 会把 managed block 写入已装 bot 的 `SOUL.md` 最顶部（标题行后）并把 `TEAM-RULES.md` 放到 bot home 根目录，新项目无需另行约定。
+
 本文说明如何在 Orca 中创建 bot、安装本仓库提供的模板与技能、验证安装结果，以及迁移到新机器。
 
 ## 前置条件
@@ -50,9 +54,11 @@ orca bot create --offer --name <name> --purpose '<一句话 purpose>'
 
 行为说明：
 
-- 目标目录：`$env:USERPROFILE\.orca\bots\<name>`。不存在则提示 `orca bot create --offer ...` 命令并非 0 退出。
-- **SOUL.md**：总是从 bot 定义覆盖更新。
-- **MEMORY.md**、**memory/projects.md**：目标已存在且未指定 `-Force` 时跳过，保留已有记忆；
+- 目标目录：`$env:USERPROFILE\.orca\bots\<name>`（可用 `-BotsRoot <路径>` 覆盖根目录，便于临时目录自验）。不存在则提示 `orca bot create --offer ...` 命令并非 0 退出。
+- **SOUL.md**：不存在时从 bot 定义模板安装；已存在时**保留实例已有内容**，只幂等替换/追加 `<!-- BEGIN team-rules --> ... <!-- END team-rules -->` 首要规则 managed block，并把它放在标题行之后的最顶部（重复运行不重复插入、位置不漂移）。
+- **TEAM-RULES.md**：每次安装/升级把 `shared/rules/TEAM-RULES.md` 复制到 bot home 根目录（与 `SOUL.md` 同级），并在输出中提示“已写入首要规则”。
+- **不碰 Orca 托管文件**：不修改 bot home 的 `AGENTS.md`、`CLAUDE.md`、`bot.json`。
+- **MEMORY.md**、**memory/projects.md**：目标已存在且未指定 `-Force` 时跳过，保留已有记忆（安装首要规则不会覆盖它们）；
   不存在或指定 `-Force` 时从 bot 定义（缺失则回退到 `bots/_template/`）拷贝。
 - **技能**：解析 `skills.yaml` 的 `skills` 列表：
   - `mattpocock/<x>` → `shared/skills/upstream/mattpocock/<x>`
@@ -112,14 +118,26 @@ Prune 的判定规则：
 .\scripts\validate-skills.ps1
 ```
 
-全部通过时输出 `PASS` 并以 0 退出；否则列出错误并以 1 退出。
+全部通过时输出 `PASS` 并以 0 退出；否则列出错误并以 1 退出。脚本还会输出重复技能矩阵与 owner 报告（只读），并校验各 bot `SOUL.md` 提到的技能可在该 bot 的 `skills.yaml`/仓库解析、本地技能目录均含 `SKILL.md`（孤立 local 技能默认 WARN）。
 
-安装后可检查目标目录：
+本仓首要规则守卫（CI 同款，与项目侧守卫区分）：
+
+```powershell
+.\scripts\check-team-rules.ps1
+```
+
+它校验所有 bot（含 `_template`）`SOUL.md` 的首要规则 managed block 位于标题行后最顶部且与 `shared/rules/TEAM-RULES.md` 一致、`shared/skills/local/**` 与 SOUL 无项目专有名词/实例绝对路径、项目模板四块齐全、`install.ps1` 含注入逻辑、README/关键文档索引与顶部 P0 引用。新项目自己的 CI 守卫用 `docs/templates/ci/check-skill-boundary.ps1`（守项目，不守本仓），见 `docs/NEW-PROJECT-BOOTSTRAP.md`。
+
+安装后可检查目标目录，并只读对比实例与仓库模板的偏差（不修改任何文件）：
 
 ```powershell
 Get-ChildItem "$env:USERPROFILE\.orca\bots\<name>"
 Get-ChildItem "$env:USERPROFILE\.orca\bots\<name>\skills"
+.\scripts\doctor-installed.ps1
+.\scripts\doctor-installed.ps1 -BotsRoot "$env:USERPROFILE\.orca\bots" -FailOnDrift
 ```
+
+实例增量的记录/回写规范见 `docs/DEPLOY-PLAYBOOK.md` §11；项目技能收敛见 §10。
 
 ## 5. 迁移到新机器
 

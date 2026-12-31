@@ -1,5 +1,9 @@
 # orca-dev-bots
 
+> **首要规则（P0 · 技能分层）**：通用方法（怎么规划/改码/评审/验证/收口）由 bot 团队已装技能统一承载；项目仓库只放产品能力/领域技能、可执行门禁（verify 命令+CI）、领域规则（AGENTS.md）、项目专属审计方法与验收证据、唤醒词表；项目内不重复建设通用技能；bot 通用技能不内联项目名/项目路径，项目差异通过 AGENTS.md 参数注入；通用缺口上收 orca-dev-bots，项目不依赖本仓。
+>
+> 单一事实源：`shared/rules/TEAM-RULES.md`（顶层入口 `RULES.md`）；规则详情：`docs/SKILL-BOUNDARY.md`；项目接入模板：`docs/templates/PROJECT-AGENTS-TEMPLATE.md`。安装即生效：`install.ps1` 自动把 managed block 写入实例 `SOUL.md` 最顶部并安装 `TEAM-RULES.md` 到 bot home 根目录，新项目无需再另行约定。
+
 面向 AI 编程开发的通用 bots 模板与技能库：为 Orca 提供可直接安装的角色定义（`SOUL.md`）、
 记忆骨架（`MEMORY.md`、`memory/projects.md`）、技能清单（`skills.yaml`）与可复用的技能目录。
 
@@ -22,16 +26,25 @@
 │  └─ <bot-name>/
 ├─ domains/
 │  └─ ai-red-team/bots/       # AI red team 领域 bot（5 个）
-├─ shared/skills/
-│  ├─ upstream/
-│  │  ├─ mattpocock/          # 来自 mattpocock/skills 的 vendored 技能（MIT）
-│  │  └─ pstack/              # 来自 backnotprop/pstack 的 vendored 技能（MIT）
-│  └─ local/                  # 本仓自写技能
+├─ shared/
+│  ├─ rules/TEAM-RULES.md     # 首要规则（P0）单一事实源（SOUL managed block 与守卫的权威文本）
+│  └─ skills/
+│     ├─ upstream/
+│     │  ├─ mattpocock/       # 来自 mattpocock/skills 的 vendored 技能（MIT）
+│     │  └─ pstack/           # 来自 backnotprop/pstack 的 vendored 技能（MIT）
+│     └─ local/               # 本仓自写技能 45 个（含 local/ops/git-closeout、local/governance/governance-close-loop）
 ├─ scripts/
-│  ├─ validate-skills.ps1     # 校验技能引用、frontmatter 与 lock
+│  ├─ validate-skills.ps1     # 校验技能引用、frontmatter、SOUL 技能提及、本地技能与 lock，输出 owner 报告
+│  ├─ check-team-rules.ps1    # 本仓 P0 首要规则守卫（SOUL 区块位置/一致性、无项目泄漏、模板/安装/文档）
+│  ├─ doctor-installed.ps1    # 只读对比已安装实例技能与仓库模板的偏差
 │  └─ sync-upstream.ps1       # 同步上游 vendored 技能
-├─ docs/                      # INSTALL.md / CONTRIBUTING.md / SKILL-MAP.md
-├─ install.ps1                # 把 bot 定义与技能安装到 ~/.orca/bots/<name>
+├─ docs/                      # INSTALL / CONTRIBUTING / SKILL-MAP / SKILL-BOUNDARY / WORKFLOW / DEPLOY-PLAYBOOK / NEW-PROJECT-BOOTSTRAP
+│  ├─ templates/              # PROJECT-AGENTS-TEMPLATE.md（贴进项目 AGENTS.md 的接入片段）
+│  │  └─ ci/                  # 新项目 CI 守卫模板：check-skill-boundary.ps1 + skill-boundary.yml
+│  └─ bot-generic-skill-names.txt # 通用技能名清单（生成项目守卫用；内嵌快照在模板脚本中）
+├─ .github/workflows/validate.yml # 本仓 CI：validate-skills.ps1 + check-team-rules.ps1
+├─ RULES.md                   # 首要规则（P0）顶层入口（规则本体见 shared/rules/TEAM-RULES.md）
+├─ install.ps1                # 安装 bot 定义/技能/首要规则到 ~/.orca/bots/<name>（支持 -BotsRoot）
 ├─ upstream.lock.json         # 上游仓库 commit 与白名单技能锁定
 ├─ THIRD-PARTY-NOTICES.md     # 第三方许可与署名
 └─ .gitignore
@@ -49,6 +62,7 @@
 
 上游技能仅 vendored `upstream.lock.json` 中白名单列出的目录（mattpocock 25 个、pstack 39 个），
 保留各自 `LICENSE` 与 `THIRD-PARTY-NOTICES.md` 署名。`shared/skills/upstream/` 下的文件不要直接手改。
+全仓共 109 个技能目录（vendored 64 + local 45）；通用方法由 bot 团队承载，项目只留领域能力/门禁/规则，见 `docs/SKILL-BOUNDARY.md`。
 
 ## 快速开始
 
@@ -68,14 +82,24 @@ orca bot create --offer --name dev-bots --purpose '<一句话 purpose>'
 .\install.ps1 -All
 ```
 
-验证技能引用与锁文件：
+验证技能引用与锁文件、检查本仓 P0 首要规则，并只读查看已安装实例与模板的偏差：
 
 ```powershell
 .\scripts\validate-skills.ps1
+.\scripts\check-team-rules.ps1
+.\scripts\doctor-installed.ps1
 ```
 
-更详细的安装、验证与迁移说明见 `docs/INSTALL.md`；贡献与上游同步流程见 `docs/CONTRIBUTING.md`；
-从零部署到 Orca 并接入外部执行者（规划层/执行层解耦）的实战手册见 `docs/DEPLOY-PLAYBOOK.md`。
+文档索引：
+
+- 技能分层与项目接入规则（通用方法归 bot 团队，项目只留领域能力/门禁/规则）：`docs/SKILL-BOUNDARY.md`
+- 项目 `AGENTS.md` 接入模板（阶段路由表、门禁命令、项目技能清单、唤醒词表）：`docs/templates/PROJECT-AGENTS-TEMPLATE.md`
+- 新项目 CI 守卫模板（守项目）：`docs/templates/ci/check-skill-boundary.ps1` + `docs/templates/ci/skill-boundary.yml`（通用技能名清单 `docs/bot-generic-skill-names.txt`）
+- 新项目接入与技能沉淀指南：`docs/NEW-PROJECT-BOOTSTRAP.md`
+- bot × 技能矩阵、owner、模板全量 vs 实例启用：`docs/SKILL-MAP.md`
+- 开发流程流水线：`docs/WORKFLOW.md`
+- 从零部署到 Orca、项目技能收敛与实例增量：`docs/DEPLOY-PLAYBOOK.md`
+- 安装、验证与迁移：`docs/INSTALL.md`；贡献与上游同步：`docs/CONTRIBUTING.md`
 
 ## 上游同步
 

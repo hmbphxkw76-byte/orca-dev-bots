@@ -6,7 +6,7 @@
 - **P** = `pstack/*`：vendored 自 [backnotprop/pstack](https://github.com/backnotprop/pstack)（MIT），路径 `shared/skills/upstream/pstack/<name>/`
 - **L** = `local/*`：本仓自写，路径 `shared/skills/local/<group>/<name>/`
 
-共 24 个 bot；vendored 上游技能 64 个（M 25 + P 39），local 技能 43 个，合计 107 个技能目录。
+共 24 个 bot；vendored 上游技能 64 个（M 25 + P 39），local 技能 45 个，合计 109 个技能目录。
 
 ## 通用 15 bots
 
@@ -16,10 +16,10 @@
 | `dev-bots` | 开发工程师 | tdd, implement, implement-spec, diagnosing-bugs, pr, code-review, setup-pre-commit | typescript-best-practices, correct, principle-prove-it-works, principle-test-behavior-not-implementation, principle-fix-root-causes | bot-handoff-protocol |
 | `review-bots` | 代码评审官 | code-review, writing-for-agents | blast-radius, unslop, principle-attack-the-premise, principle-prove-it-works, principle-test-behavior-not-implementation | review-report, bot-handoff-protocol |
 | `product-bots` | 产品经理 | grill-me, grilling, to-spec, to-tickets, to-questionnaire, triage, wayfinder, domain-modeling, research | reframe, sharpen | bot-handoff-protocol |
-| `lead-bots` | 技术负责人 / 协调者 | wayfinder, to-tickets, chief-of-staff, handoff, retro, grilling, domain-modeling, research, writing-for-agents | swarm, show-me-your-work, reflect | bot-handoff-protocol, status-brief |
+| `lead-bots` | 技术负责人 / 协调者 | wayfinder, to-tickets, chief-of-staff, handoff, retro, grilling, domain-modeling, research, writing-for-agents | swarm, show-me-your-work, reflect | bot-handoff-protocol, status-brief, governance-close-loop |
 | `qa-bots` | 测试工程师 | tdd, triage | benchmark-checklist, create-verification-skill, maintain-verification-skill, show-me-your-work, correct | review-report, bot-handoff-protocol |
 | `debug-bots` | 排障工程师 | diagnosing-bugs, research | why, how, figure-it-out, show-me-your-work, correct, principle-fix-root-causes, principle-prove-it-works, principle-never-block-on-the-human, principle-encode-lessons-in-structure | bot-handoff-protocol |
-| `devops-bots` | DevOps 工程师 | setup-pre-commit, setup-matt-pocock-skills, research | env-setup, principle-make-operations-idempotent, principle-prove-it-works | release-readiness, ci-failure-triage |
+| `devops-bots` | DevOps 工程师 | setup-pre-commit, setup-matt-pocock-skills, research | env-setup, principle-make-operations-idempotent, principle-prove-it-works | release-readiness, ci-failure-triage, git-closeout |
 | `security-bots` | 安全工程师 | code-review, research | blast-radius, unslop, correct, principle-attack-the-premise, principle-boundary-discipline | threat-modeling, security-checklist, review-report |
 | `uiux-bots` | UI/UX 设计师 | prototype, grill-me, grilling | show-me-your-work | ux-review, a11y-checklist, design-system |
 | `data-bots` | 数据工程师 | domain-modeling, tdd | principle-model-the-domain, correct | data-modeling, sql-migration-review |
@@ -56,13 +56,13 @@
 | `eval-bots` | 评测基线管理员 | tdd, research | benchmark-checklist, create-verification-skill, maintain-verification-skill, create-formal-verification-skill | benchmark-management, metric-definition |
 | `framework-bots` | 威胁框架与合规映射官 | research | — | framework-mapping, coverage-declaration, report-gate, status-brief |
 
-## local 43 技能分组
+## local 45 技能分组
 
 | 分组 | 技能 |
 |---|---|
 | `local/common`（3） | bot-handoff-protocol, status-brief, executor-adapter |
 | `local/review`（1） | review-report |
-| `local/ops`（2） | release-readiness, ci-failure-triage |
+| `local/ops`（3） | release-readiness, ci-failure-triage, git-closeout |
 | `local/security`（2） | threat-modeling, security-checklist |
 | `local/uiux`（3） | ux-review, a11y-checklist, design-system |
 | `local/data`（2） | data-modeling, sql-migration-review |
@@ -70,11 +70,55 @@
 | `local/maintain`（2） | tech-debt-audit, dependency-upgrade |
 | `local/research`（1） | research-brief |
 | `local/ai`（4） | prompt-eval, rag-quality-review, llm-cost-review, guardrail-checklist |
-| `local/governance`（12） | alignment-traceability, drift-register, acceptance-evidence-check, ssot-governance, change-control-gate, version-anchor-sync, workflow-ledger, ops-improvement-loop, scope-authorization, approval-gate, opsec-budget, kill-switch |
+| `local/governance`（13） | alignment-traceability, drift-register, acceptance-evidence-check, ssot-governance, change-control-gate, version-anchor-sync, workflow-ledger, ops-improvement-loop, scope-authorization, approval-gate, opsec-budget, kill-switch, governance-close-loop |
 | `local/ai-red-team`（9） | engagement-planning, payload-registry, evidence-chain-audit, proof-card, report-gate, benchmark-management, metric-definition, framework-mapping, coverage-declaration |
+
+## 技能 owner（主责 bot）
+
+规则：每个技能只有一个事实源；被多个 bot 引用的技能（如 `code-review`、`tdd`、`principle-prove-it-works`）只有一份副本，归属唯一 owner bot，其余 bot **只引用同一个 ref**，不写变体、不复制内容、不改名。未在下表列出的单引用技能，owner 即唯一引用它的 bot；local 技能按分组归对应角色 bot。机器可读映射见 `docs/skill-owners.json`，`scripts/validate-skills.ps1` 会输出重复技能矩阵与 owner 报告。
+
+| Owner（主责 bot） | 主责/共享技能 |
+|---|---|
+| `lead-bots` | wayfinder, to-tickets, handoff, retro, chief-of-staff, show-me-your-work, swarm, reflect, bot-handoff-protocol, status-brief, governance-close-loop（必治，协调跨角色治理闭环与关闭判定） |
+| `product-bots` | grilling, to-spec, grill-me, triage, to-questionnaire, sharpen, reframe |
+| `architect-bots` | domain-modeling, grill-with-docs, codebase-design, improve-codebase-architecture, why, how, arena, interrogate, architect, principle-boundary-discipline |
+| `research-bots` | research |
+| `review-bots` | code-review, unslop, blast-radius, principle-attack-the-premise, review-report |
+| `dev-bots` | tdd, correct, principle-test-behavior-not-implementation, principle-prove-it-works |
+| `qa-bots` | benchmark-checklist, create-verification-skill, maintain-verification-skill |
+| `debug-bots` | diagnosing-bugs, figure-it-out, principle-fix-root-causes |
+| `devops-bots` | setup-pre-commit, git-closeout（必清） |
+| `docs-bots` | writing-for-agents |
+| `uiux-bots` | prototype |
+| `steward-bots` | principle-encode-lessons-in-structure |
+| `workflow-bots` | ops-improvement-loop |
+| `authorization-bots` | principle-never-block-on-the-human, approval-gate, opsec-budget, scope-authorization, kill-switch |
+| `evidence-bots` | report-gate |
+| `payload-bots` | payload-registry |
+
+> `governance-close-loop` 选 `lead-bots` 为 owner 的理由：治理闭环需要跨角色编排（审计→派修复→举证→门禁 verify→关闭判定），`lead-bots` 是路由与放行责任人；`workflow-bots` 保留流程/账本审计（`workflow-ledger`、`ops-improvement-loop`），两者职责不重叠。`git-closeout` 归 `devops-bots`（提交/发布/远端核验的职责方）。
+
+## 模板全量 vs 当前实例启用
+
+本仓库 24 个 bot 是**模板全量**（每个骨架的 `skills.yaml` 声明该角色完整技能清单）；Orca 里的实例是**按阶段启用的子集/组合**，实例名（如 `3-plan`）只代表部署序号，不等于骨架名。当前实例映射与偏差（只读报告以 `scripts/doctor-installed.ps1` 为准）：
+
+| 实例 | 对应模板骨架 | 模板技能数 | 当前实例技能数 | 差异说明 |
+|---|---|---|---|---|
+| `2-dev` | `dev-bots` | 13 | 13 | 一致 |
+| `3-plan` | `lead-bots` + `architect-bots` 扩展集 | 27（并集） | 38 | 实例增量 12 个（figure-it-out, grill-me, ops-improvement-loop, principle-encode-lessons-in-structure, principle-never-block-on-the-human, principle-prove-it-works, reframe, research-brief, sharpen, to-questionnaire, triage, workflow-ledger）；模板新增 `governance-close-loop` 尚未装到实例 |
+| `4-review` | `review-bots` | 9 | 9 | 一致 |
+| `5-security` | `security-bots` | 10 | 10 | 一致 |
+| `6-qa` | `qa-bots` | 9 | 9 | 一致 |
+| `7-devops` | `devops-bots` | 9 | 8 | 模板新增 `local/git-closeout` 尚未装到实例 |
+| `8-paw` | 瘦适配器（按 `executor-adapter` 骨架，无独立模板 bot） | 3 | 3 | `bot-handoff-protocol` + `status-brief` + `executor-adapter` |
+
+- 模板清单是**期望基线**；实例增量必须按 `docs/DEPLOY-PLAYBOOK.md` 的「实例层增量」记录并定期判断是否回写模板，避免模板与实例漂移。
+- `3-plan` 的 12 个增量中，通用方法类应回写模板/组合说明，项目专属或临时技能不得写入模板。
+- 重装/对齐实例时用 `.\install.ps1 -Bot <骨架名>`（骨架同名）或按 `docs/DEPLOY-PLAYBOOK.md` §2 复制；差异只用 `.\scripts\doctor-installed.ps1` 检查，不手工删装。
 
 ## 变更规则
 
 - 各 bot 的 `bots/<bot>/skills.yaml`（领域 bot 在 `domains/ai-red-team/bots/<bot>/skills.yaml`）是实际安装清单；本表与之一致，改清单时同步更新本表。
-- 新增技能引用必须指向存在的技能目录并通过 `scripts/validate-skills.ps1`。
+- 新增技能引用必须指向存在的技能目录并通过 `scripts/validate-skills.ps1`；技能分层与归属判定见 `docs/SKILL-BOUNDARY.md`。
 - 同一 bot 内技能名不重复；本地补齐的技能放 `local/`，不改 vendored 上游副本（见 `CONTRIBUTING.md`）。
+- 被多 bot 引用的技能遵循 owner 制：只有一份源，其他 bot 只加同一 ref；owner 变更同步更新本表与 `docs/skill-owners.json`。

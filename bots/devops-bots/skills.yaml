@@ -10,3 +10,4 @@ skills:
   - pstack/principle-prove-it-works
   - local/release-readiness
   - local/ci-failure-triage
+  - local/git-closeout

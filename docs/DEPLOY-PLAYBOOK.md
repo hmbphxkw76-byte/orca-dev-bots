@@ -1,5 +1,7 @@
 # 部署与解耦实践手册（DEPLOY-PLAYBOOK）
 
+> **首要规则（P0 · 技能分层）**：通用方法（怎么规划/改码/评审/验证/收口）由 bot 团队已装技能统一承载；项目仓库只放产品能力/领域技能、可执行门禁（verify 命令+CI）、领域规则（AGENTS.md）、项目专属审计方法与验收证据、唤醒词表；项目内不重复建设通用技能；bot 通用技能不内联项目名/项目路径，项目差异通过 AGENTS.md 参数注入；通用缺口上收 orca-dev-bots，项目不依赖本仓。规则本体：`shared/rules/TEAM-RULES.md`；规则详情：`docs/SKILL-BOUNDARY.md`；项目接入：`docs/templates/PROJECT-AGENTS-TEMPLATE.md`。`install.ps1` 装完即写入该规则（SOUL 最顶部 managed block + bot home `TEAM-RULES.md`）。
+
 从零把 orca-dev-bots 的 bot 骨架部署到 Orca，并用瘦适配器把外部执行者（如妙手 IDE）接入流水线，实现规划层与执行层完全解耦。本文来自 2026-12 的一次完整实战（1.planning → 3.plan 迁移 + 2.dev 对齐 + 四阶段 bot 组建 + tech-context-digest 解耦验证），所有命令可直接复制。
 
 > 命名约定：文中带数字的 bot 名（3.plan、2.dev、8-paw…）是那次部署自取的**实例名**，编号只是部署顺序，**不是流水线阶段号**（阶段表见 `docs/WORKFLOW.md`）。可复用段落一律用占位符 `<规划bot>`/`<适配器bot>`/`<执行bot>`；快照与证据段（§5、§8.2）保留实名。
@@ -54,6 +56,7 @@ foreach ($ref in @('mattpocock/to-spec','local/bot-handoff-protocol')) {   # ←
 
 - **每个技能目录必须写 `.installed-from`**（内容 = `source/name`），否则 `-Prune` 会把它当外来物跳过。
 - **SOUL.md 写全量版**：不要手写精简版。骨架 `bots/<name>/SOUL.md` 已含职责/技能路由/证据标准/兜底规则/Never，复制后只做两处适配：bot 名与实例名（骨架名 → 实例名，如 product-bots → `<规划bot>`）、Orca 协作模式段落（仓库改动由 worker 执行）。SOUL 里同时写明禁改 `.claude/skills`、`.agents/skills`（Orca 会替换家目录文件）。
+- **首要规则装完即生效**：`install.ps1` 安装/升级时把 `shared/rules/TEAM-RULES.md` 的 managed block 幂等写到已装 bot `SOUL.md` 标题行后最顶部（保留实例其它内容），并把规则本体复制到 bot home 根目录 `TEAM-RULES.md`；不覆盖 `MEMORY.md`/`memory/projects.md`（除非 `-Force`），不碰 Orca 托管文件。输出会提示“已写入首要规则”。
 - **MEMORY.md 只放事实**：技能来源、迁移记录、姊妹 bot 列表；状态一律进 Items（`bot-handoff-protocol` 明令禁止把状态写进 MEMORY.md）。
 - **memory/projects.md = 实例映射表**：阶段骨架 ↔ 实际 bot 的映射 + 项目路由表（列：项目/仓库路径/执行者/方式 `direct` 或 `adapter:<名>`）。
 
@@ -136,14 +139,14 @@ orca bot create --offer --name <适配器bot> --purpose '<项目> 对 <执行者
 
 | 骨架 | 角色 | M | P | L | 合计 | 典型独有技能 |
 |---|---|---|---|---|---|---|
-| lead-bots | 技术负责人/路由层 | 9 | 3 | 2 | 14 | chief-of-staff, handoff, swarm, status-brief |
+| lead-bots | 技术负责人/路由层 | 9 | 3 | 3 | 15 | chief-of-staff, handoff, swarm, status-brief, governance-close-loop |
 | product-bots | 产品经理 | 9 | 2 | 1 | 12 | to-tickets, to-questionnaire, triage, reframe, sharpen |
 | architect-bots | 系统架构师 | 9 | 7 | 1 | 17 | codebase-design, architect, arena, how/why/interrogate |
 | dev-bots | 开发工程师 | 7 | 5 | 1 | 13 | tdd, implement(-spec), diagnosing-bugs, pr, typescript-best-practices |
-| review-bots | 代码评审官 | 2 | 4 | 2 | 8 | code-review, blast-radius, unslop, review-report |
+| review-bots | 代码评审官 | 2 | 5 | 2 | 9 | code-review, blast-radius, unslop, review-report |
 | security-bots | 安全工程师 | 2 | 5 | 3 | 10 | threat-modeling, security-checklist |
 | qa-bots | 测试工程师 | 2 | 5 | 2 | 9 | benchmark-checklist, create/maintain-verification-skill, triage |
-| devops-bots | DevOps | 3 | 3 | 2 | 8 | env-setup, release-readiness, ci-failure-triage |
+| devops-bots | DevOps | 3 | 3 | 3 | 9 | env-setup, release-readiness, ci-failure-triage, git-closeout |
 | debug-bots | 排障工程师 | 2 | 9 | 1 | 12 | diagnosing-bugs, why/how/figure-it-out |
 | research-bots | 研究员 | 2 | 7 | 1 | 10 | research-brief, prototype, figure-it-out |
 | maintain-bots | 维护工程师 | 5 | 3 | 2 | 10 | tech-debt-audit, dependency-upgrade, principle-subtract-before-you-add |
@@ -158,7 +161,7 @@ orca bot create --offer --name <适配器bot> --purpose '<项目> 对 <执行者
 | engagement-bots | 红队战役编排 | 6 | 5 | 7 | 18 | engagement-planning, payload-registry |
 | payload-bots | 红队载荷管理 | 2 | 5 | 2 | 9 | skill-creator, payload-registry |
 | evidence-bots | 红队证据审计 | 2 | 3 | 4 | 9 | evidence-chain-audit, proof-card, report-gate |
-| eval-bots | 红队评测基线 | 2 | 5 | 2 | 9 | benchmark-management, metric-definition |
+| eval-bots | 红队评测基线 | 2 | 4 | 2 | 8 | benchmark-management, metric-definition |
 | framework-bots | 威胁框架映射 | 1 | 0 | 4 | 5 | framework-mapping, coverage-declaration |
 
 选型口诀：**按阶段取角色，按角色取清单**；同一骨架装到自定义名 bot 时，技能清单原样复制，实例差异只进 SOUL/MEMORY/projects.md。
@@ -241,7 +244,7 @@ Orca 协调层专属：chief-of-staff、swarm、to-tickets、triage、wayfinder�
 
 ## 8. 新环境从零复用清单
 
-新机器/新项目按序走完即得到与本例等价的部署（每步引用前文章节）：
+新机器/新项目按序走完即得到与本例等价的部署（每步引用前文章节）。新项目的完整起步与技能沉淀流程见 [`NEW-PROJECT-BOOTSTRAP.md`](NEW-PROJECT-BOOTSTRAP.md)，项目接入片段见 [`templates/PROJECT-AGENTS-TEMPLATE.md`](templates/PROJECT-AGENTS-TEMPLATE.md)：
 
 1. **装 repo**：clone orca-dev-bots，跑 `.\scripts\validate-skills.ps1` 确认 PASS（§1）。
 2. **建规划 bot**：`orca bot create --offer --name <规划bot> ...` → 接受后装 lead+product+architect 技能并写全量 SOUL（§2、§6 选型）。
@@ -323,3 +326,75 @@ git add <files> && git commit -m '<msg>' && git sync
 - 大改动 / 批量删除前：`git tag pre-<说明>-<日期>` 或建 `backup/<说明>` 分支。
 - 历史核查：`git reflog` + 远端不可篡改（禁 force-push）双保险。
 - 个人项目**不需要**：PR 强制、merge queue、分支命名守卫、会话 ID 网关（多 agent 并行场景才值得引入，见 §3 可选协作模式）。
+
+## 10. 项目技能收敛（标准步骤）
+
+目标：按 [`SKILL-BOUNDARY.md`](SKILL-BOUNDARY.md) 把项目从「重复建设通用技能」收敛为「只留领域能力/门禁/规则/项目治理与验收证据」，通用方法统一引用 bot 团队能力。新项目从零接入见 [`NEW-PROJECT-BOOTSTRAP.md`](NEW-PROJECT-BOOTSTRAP.md)。
+
+1. **盘点**：列出项目现有技能目录（`skills/`、`.planning/skills/`、`.agents/skills/` 等）、`AGENTS.md`、门禁脚本与 CI 配置，逐项标出来源、owner、被谁引用。
+2. **逐项判定**（对照 SKILL-BOUNDARY §2）：
+   - 领域能力 / 可执行门禁 / 项目规则与硬约束 / 项目专属治理审计方法与验收证据 → **留**，补齐 owner 与可执行验证方式。
+   - 通用方法论（规划、TDD、评审、验证、提交收口、治理闭环、复盘方法）→ **删并上收 bot 团队**：项目内删除重复副本，改为在 `AGENTS.md` 阶段路由表/唤醒词表引用 bot 团队技能；若项目版本有通用增量，先回写 orca-dev-bots（新 local 技能或更新现有 owner bot），项目不依赖该变更才能运行。
+   - 纯提示词“门禁” → 落成项目脚本/CI/verify 命令；不能代码化的降级为规则说明。
+3. **写项目接入契约并拷入项目 CI 守卫**：按 [`templates/PROJECT-AGENTS-TEMPLATE.md`](templates/PROJECT-AGENTS-TEMPLATE.md) 在项目 `AGENTS.md` 填齐四块：阶段 → bot/技能路由表、项目门禁命令（含数据完整性硬约束字段）、项目专属技能清单（含 owner）、唤醒词表（必清/必治等映射 + PCE 强制点）。不把 bot 技能复制进项目。把 `docs/templates/ci/check-skill-boundary.ps1` 与 `docs/templates/ci/skill-boundary.yml` 拷入项目 `scripts/` 与 `.github/workflows/`，让项目 CI 守四块契约、禁止通用技能影子副本并核验 verify 命令（初学时去掉 `-RequireVerifyCommand`）。
+4. **显式门禁**：确认 L1 pre-commit / L2 CI / L3 发布门禁真实可执行；把项目 `verify` 命令写入 `AGENTS.md`，并保留至少一条真实驱动主流程的验证资产（可参考 `6-qa` 的 `create-verification-skill` 模式）。
+5. **验证不破链**：
+   - bot 团队侧：`.\scripts\validate-skills.ps1` 通过。
+   - 项目侧：项目门禁命令真实通过；走一单验证/只读核验任务，确认阶段路由、唤醒词与门禁均可执行。
+   - 实例侧：`.\scripts\doctor-installed.ps1` 无意外偏差（偏差按 §11 记录或回写）。
+6. **留收敛记录**：在项目 `AGENTS.md` 或变更说明记录删除/保留清单、owner、门禁命令与日期，便于复盘复核。
+
+收敛检查清单：
+
+- [ ] 项目内无重复打包的通用方法技能（规划/改码/评审/验证/收口/治理闭环）。
+- [ ] 项目专属技能均有 owner，且不是 bot 团队技能的分叉变体。
+- [ ] 领域能力/门禁/规则/审计方法/验收证据全部保留且可执行或可核验。
+- [ ] `AGENTS.md` 四块契约齐全（阶段路由表、门禁命令、项目专属技能清单、唤醒词表）。
+- [ ] 门禁是项目可执行命令/CI，不是只有提示词。
+- [ ] 未复制 bot 技能进项目；逃生通道如使用已记录来源与冻结说明。
+
+## 11. 实例层增量（规范）
+
+**定义**：模板 = 本仓库 `bots/*/skills.yaml` 与 `docs/SKILL-MAP.md` 的骨架基线；实例 = `~/.orca/bots/<实例名>/skills/` 的实际安装内容；**实例增量** = 实例里有、模板组合（一个或多个骨架并集）里没有的技能（`EXTRA`），以及模板有、实例缺的技能（`MISSING`）或来源标记不一致（`MISMATCH`）。
+
+**现状示例**：`3-plan` 实际 38 个技能，超出 `lead-bots` 模板 15 个（与 `lead-bots` + `architect-bots` 并集 27 个相比仍有 12 个 `EXTRA` 增量，且尚未装模板新增的 `governance-close-loop`）；`7-devops` 实际 8 个，缺模板新增的 `local/git-closeout`。`scripts/doctor-installed.ps1` 只读输出上述偏差，不修改任何文件。
+
+### 11.1 记录规范（实例状态，不进模板）
+
+每个实例在自己的 bot home 中记录增量，不写入模板仓库：
+
+- 在实例 `memory/projects.md` 维护「实例技能增量」表（`install.ps1` 不加 `-Force` 时保留该文件）：
+
+  | 技能 / ref | 类型（组合扩展/项目专属/待回写/待安装） | 原因 | Owner | 记录日期 | 复核/回写条件 |
+  |---|---|---|---|---|---|
+  | `local/ops-improvement-loop` | 组合扩展 | `3-plan` 需要复盘闭环 | `<实例owner>` | 2026-12-31 | 复核是否已由模板组合覆盖 |
+  | `local/governance-close-loop` | 待安装 | 模板新增，等下次 `install` | `<实例owner>` | 2026-12-31 | 重装后删除本行 |
+
+- `MEMORY.md` 只记带日期的事实（装了什么、从哪来）；任务状态/待办放 Orca Items，不写 `MEMORY.md`。
+- 部署快照（§5）记录实例技能数基线；新增/移除增量时同步更新基线与本表。
+- `.installed-from` 必须保留且内容准确，否则 `doctor-installed.ps1` 报 `NO_MARKER`/`MISMATCH`，`install.ps1 -Prune` 也无法管理。
+
+### 11.2 回写规范（避免模板与实例漂移）
+
+按增量性质分流，不把实例临时差异直接当模板：
+
+| 增量性质 | 处理 |
+|---|---|
+| **跨项目通用方法**（多个项目/角色都需要） | 回写 orca-dev-bots：加到对应 owner bot 的 `skills.yaml`（必要时更新 `SOUL.md`、`docs/SKILL-MAP.md`、`docs/skill-owners.json`）→ `validate-skills.ps1` → 安装到实例 → 从实例增量表删行。 |
+| **角色组合扩展**（如 `3-plan` = lead + architect + 产品/复盘技能） | 在 `docs/SKILL-MAP.md` 的实例映射表登记为组合扩展（或新增组合模板说明），保留增量表记录；若多项目复用同一组合，评估固化为新模板骨架/组合清单。 |
+| **项目专属/临时技能** | 不回写模板；标注项目名与复核日期，优先移入项目仓库（项目专属技能/门禁），实例只保留必要的桥接技能。 |
+| **模板新增/升级导致的 `MISSING`/`MISMATCH`** | 按 §6 重装实例（骨架同名用 `install.ps1 -Bot <骨架>`；自定义名按 §2 复制并写 `.installed-from`），重跑 `doctor-installed.ps1` 确认 `OK` 或仅剩已记录增量。 |
+
+### 11.3 例行核对
+
+```powershell
+# 仓库侧校验（引用/frontmatter/SOUL 技能提及/本地技能/owner 报告）
+.\scripts\validate-skills.ps1
+
+# 实例偏差只读报告（默认退出 0；CI 可加 -FailOnDrift）
+.\scripts\doctor-installed.ps1
+.\scripts\doctor-installed.ps1 -BotsRoot "$env:USERPROFILE\.orca\bots" -FailOnDrift
+```
+
+- 每次回写模板或升级实例技能后跑一遍；`EXTRA`/`MISSING`/`MISMATCH` 必须在实例增量表中留痕或当次消除。
+- 禁止用复制/手改实例 `skills/` 的方式绕过模板回写；`sync-upstream.ps1` 只同步上游，不改模板 bot 清单。

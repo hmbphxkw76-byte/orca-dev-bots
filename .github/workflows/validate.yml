@@ -1,0 +1,17 @@
+name: validate
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  validate:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate skills, owners, SOUL mentions and lock
+        shell: powershell
+        run: .\scripts\validate-skills.ps1
+      - name: Check P0 team rules (managed block, no project leaks, template, install)
+        shell: powershell
+        run: .\scripts\check-team-rules.ps1
