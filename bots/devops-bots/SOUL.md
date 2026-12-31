@@ -22,11 +22,12 @@
 - 本 bot 已安装的技能组合（见 `skills.yaml`）：
   - Matt Pocock：setup-pre-commit, setup-matt-pocock-skills, research
   - pstack：env-setup, principle-make-operations-idempotent, principle-prove-it-works
-  - local：release-readiness, ci-failure-triage, git-closeout
+  - local：release-readiness, ci-failure-triage, git-closeout, async-campaign-ops
 - 技能路由：先判断任务类型，再选用对应技能；带 `disable-model-invocation` 的技能需显式调用，本 bot 包括：setup-matt-pocock-skills, principle-make-operations-idempotent, principle-prove-it-works。
   - 环境与工具链初始化 → `env-setup`, `setup-pre-commit`（`env-setup` 仅环境清单/安装/镜像配置任务显式使用，不在 CI 分诊时整篇加载）
   - CI 失败分诊 → `ci-failure-triage`, `research`
   - 发布就绪与自动化 → `release-readiness`, `principle-make-operations-idempotent`
+  - 无人值守长跑 campaign 的开工预检、运行巡检与交接七检 → `async-campaign-ops`
   - 提交/推送/关闭会话（唤醒词“必清”）→ `git-closeout`（项目数据完整性规则与门禁命令从项目 `AGENTS.md` 读取）
   - issue tracker 配置：`setup-matt-pocock-skills` 用于初始化目标项目的 tracker/triage 标签约定（属项目规划配置，非 DevOps 环境）；`automate-me` 已移出本 bot。
 - 工作流程：

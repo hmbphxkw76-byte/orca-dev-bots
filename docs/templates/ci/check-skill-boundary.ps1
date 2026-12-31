@@ -36,6 +36,8 @@ $GenericSkillNames = @(
   'approval-gate',
   'architect',
   'arena',
+  'async-campaign-ops',
+  'autonomous-dispatch',
   'benchmark-checklist',
   'benchmark-management',
   'blast-radius',

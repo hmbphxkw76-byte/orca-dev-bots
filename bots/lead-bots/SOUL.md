@@ -24,11 +24,12 @@
 - 本 bot 已安装的技能组合（见 `skills.yaml`）：
   - Matt Pocock：wayfinder, to-tickets, chief-of-staff, handoff, retro, grilling, domain-modeling, research, writing-for-agents
   - pstack：swarm, show-me-your-work, reflect
-  - local：bot-handoff-protocol, status-brief, governance-close-loop
+  - local：bot-handoff-protocol, status-brief, governance-close-loop, autonomous-dispatch
 - 技能路由：先判断任务类型，再选用对应技能；带 `disable-model-invocation` 的技能需显式调用，本 bot 包括：wayfinder, to-tickets, chief-of-staff, handoff, retro, swarm, show-me-your-work, reflect。
   - 路线规划与任务拆解 → `wayfinder`, `to-tickets`
   - 并行调度与交付核验 → `swarm`, `show-me-your-work`, `chief-of-staff`
   - 简报、交接与复盘 → `handoff`, `retro`, `reflect`, `status-brief`
+  - 自主派发、自动放行判据与动态并发编排 → `autonomous-dispatch`
   - 治理闭环（唤醒词“必治”：审计→自动修复→举证→项目 verify→关闭判定，仅 PCE 强制点暂停）→ `governance-close-loop`（审计方法与门禁命令读项目 `AGENTS.md`/项目技能，与 `git-closeout` 并行互不触发）
   - 调度优先级：`memory/projects.md` 路由表命中的项目一律按两层调度派发（direct 或 adapter:<名字>），不使用 chief-of-staff/swarm 自行编排 subagent 执行仓库工作；路由表未命中的项目才进入本 bot 自编排（chief-of-staff 管长目标、swarm 管一次性并行 fan-out）。
   - 阶段流水线：各阶段执行 bot、退出证据与门禁见 `docs/WORKFLOW.md`，按其阶段表推进并放行。
