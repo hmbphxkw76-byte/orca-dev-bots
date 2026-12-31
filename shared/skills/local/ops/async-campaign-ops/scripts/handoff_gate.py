@@ -16,7 +16,8 @@
        lease_until > now → FAIL（锁仍被有效持有）；过期 → PASS（需先完成现势核查）。
     G2 后台任务逐项清算：后台任务 JSONL 每行含非空 task_id 与 status；status 必须为
        清算终态（completed/done/stopped/exited/terminated/failed/killed/not_found）；
-       除 not_found 外，task_id 必须与账本勾稽存在；运行中/未知状态 FAIL。
+       除 not_found 外，task_id 必须与可用且格式正确的账本勾稽存在；账本不可用或
+       有格式问题时 G2 FAIL；运行中/未知状态 FAIL。
     G3 在飞任务/队列/账本逐项核对：队列与账本逐行可解析、task_id 无重复；队列每个
        task_id 都在账本中存在且 status 一致。
     G4 队列/账本格式与完整性：JSONL 每行对象含非空 task_id/status，无坏行、无重复。
@@ -231,15 +232,16 @@ def main(argv=None):
                  bg_errors + ["修复后台任务 JSONL：每行含 task_id 与清算终态 status"])
     else:
         problems = []
-        settled = {"completed", "done", "stopped", "exited", "terminated", "failed", "killed", "not_found"}
+        if ledger_entries is None or ledger_errors:
+            problems.append("账本不可用或有格式问题，无法与后台任务逐项勾稽（先修复 G4 账本）")
         for _, obj in bg_entries:
             task_id = str(obj.get("task_id"))
             status = str(obj.get("status")).strip().lower()
-            if status not in settled:
+            if status not in BACKGROUND_SETTLED:
                 problems.append("后台任务 {0} 未清算：status={1}（需终态/已停止/不存在）".format(
                     task_id, obj.get("status")))
                 continue
-            if status != "not_found" and ledger_entries is not None:
+            if status != "not_found" and ledger_entries is not None and not ledger_errors:
                 if task_id not in ledger_map:
                     problems.append("后台任务 {0} 无法与账本勾稽（账本无此 task_id）".format(task_id))
         if problems:
@@ -303,7 +305,7 @@ def main(argv=None):
                 if not owner or not path:
                     problems.append("第 {0} 项缺 owner 或 path".format(idx))
                     continue
-                if path.startswith("/") or ".." in path.split("/"):
+                if path.startswith("/") or ":" in path or ".." in path.split("/"):
                     problems.append("第 {0} 项 path 必须是仓库内相对路径：{1}".format(idx, path))
                     continue
                 claims.append((owner, path))
