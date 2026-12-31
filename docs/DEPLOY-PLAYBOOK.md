@@ -114,9 +114,9 @@ orca bot create --offer --name <适配器bot> --purpose '<项目> 对 <执行者
 
 | 层 | 实例 | 技能数 | 状态 |
 |---|---|---|---|
-| 规划/路由（阶段1-2+lead+台账） | 3-plan | 38 | 就绪 |
+| 规划/路由（阶段1-2+lead+台账） | 3-plan | 39 | 就绪 |
 | 实现（阶段3） | 2-dev | 13 | 就绪 |
-| 评审/安全/测试/发布（阶段4-6） | 4-review/5-security/6-qa/7-devops | 9/10/9/8 | 就绪 |
+| 评审/安全/测试/发布（阶段4-6） | 4-review/5-security/6-qa/7-devops | 9/10/9/9 | 就绪 |
 | 妙手适配器 | 8-paw | 3 | 就绪 |
 | 妙手 IDE（执行层） | paw（独立于 Orca agent 体系） | 93（含协作协议 bot-handoff-protocol） | **端到端已验证**：交接单经微信频道派发→妙手只读核验→回传验收通过（八阶段核对一致、只读边界遵守、--verify 7/7） |
 
@@ -357,7 +357,7 @@ git add <files> && git commit -m '<msg>' && git sync
 
 **定义**：模板 = 本仓库 `bots/*/skills.yaml` 与 `docs/SKILL-MAP.md` 的骨架基线；实例 = `~/.orca/bots/<实例名>/skills/` 的实际安装内容；**实例增量** = 实例里有、模板组合（一个或多个骨架并集）里没有的技能（`EXTRA`），以及模板有、实例缺的技能（`MISSING`）或来源标记不一致（`MISMATCH`）。
 
-**现状示例**：`3-plan` 实际 38 个技能，超出 `lead-bots` 模板 15 个（与 `lead-bots` + `architect-bots` 并集 27 个相比仍有 12 个 `EXTRA` 增量，且尚未装模板新增的 `governance-close-loop`）；`7-devops` 实际 8 个，缺模板新增的 `local/git-closeout`。`scripts/doctor-installed.ps1` 只读输出上述偏差，不修改任何文件。
+**现状示例（2026-12-31 对齐后）**：`3-plan` 实际 39 个技能，等于 `lead-bots` + `architect-bots` 并集 27 个 + 已登记实例增量 12 个（`governance-close-loop` 已装）；`7-devops` 实际 9 个，已与 `devops-bots` 对齐（含 `local/git-closeout`）。`scripts/doctor-installed.ps1` 当前报告 6 个实例 `OK`，仅 `3-plan` 保留 12 个已登记 `EXTRA` 增量（只读输出，不修改任何文件）。
 
 ### 11.1 记录规范（实例状态，不进模板）
 
@@ -368,7 +368,7 @@ git add <files> && git commit -m '<msg>' && git sync
   | 技能 / ref | 类型（组合扩展/项目专属/待回写/待安装） | 原因 | Owner | 记录日期 | 复核/回写条件 |
   |---|---|---|---|---|---|
   | `local/ops-improvement-loop` | 组合扩展 | `3-plan` 需要复盘闭环 | `<实例owner>` | 2026-12-31 | 复核是否已由模板组合覆盖 |
-  | `local/governance-close-loop` | 待安装 | 模板新增，等下次 `install` | `<实例owner>` | 2026-12-31 | 重装后删除本行 |
+  | `local/governance-close-loop` | 模板新增（已安装） | `3-plan` 已于 2026-12-31 重装对齐（39 个技能）；不再属于待安装 | `<实例owner>` | 2026-12-31 | 后续模板升级时按 §6 重装并复核 |
 
 - `MEMORY.md` 只记带日期的事实（装了什么、从哪来）；任务状态/待办放 Orca Items，不写 `MEMORY.md`。
 - 部署快照（§5）记录实例技能数基线；新增/移除增量时同步更新基线与本表。
