@@ -28,7 +28,7 @@ description: "技能仓库扩展准入检查单：在新增技能、配置入口
 ## 命名与落位预检
 
 - 三处一致：目录名 = `SKILL.md` frontmatter 的 `name:` = 全库引用名（`<source>/<name>` 的 `<name>`）；任一不一致即拒收。
-- 命名风格：英文小写单词，与全库现有写法保持一致（本仓统一为小写连字符 kebab-case，如 `skill-admission`；不混用大写、空格或下划线）。
+- 命名风格：英文小写单词，snake_case / kebab-case 只用一种并与全库既有写法保持一致（本仓现行统一为 kebab-case，如 `skill-admission`；不混用大写、空格或两种分隔符）。
 - 落位正确：本地技能放 `shared/skills/local/<group>/<name>/`；上游技能只在 vendored 白名单内维护，不手改上游副本；不建同名影子目录。
 - 引用一致：`skills.yaml` 的 ref 与映射表、owner 表、通用技能名清单里的名字完全一致，不写别名。
 - 附属目录（`scripts/`、`references/`、`agents/`）随技能目录保存；脚本必须是可读 UTF-8 且不硬编码盘符绝对路径。
