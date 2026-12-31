@@ -89,7 +89,7 @@ orca bot create --offer --name <适配器bot> --purpose '<项目> 对 <执行者
 ## 4. 对齐审计清单（改 repo 或部署后跑一遍）
 
 ```powershell
-# repo 侧：引用、frontmatter、lock 全量校验（PASS 才算过）
+# repo 侧：引用、frontmatter、lock、技能 scripts/ 全量校验（PASS 才算过）
 .\scripts\validate-skills.ps1
 # skills.yaml ↔ docs/SKILL-MAP.md 逐行比对（改清单时两者必须同步）
 # 部署侧：
@@ -156,7 +156,7 @@ orca bot create --offer --name <适配器bot> --purpose '<项目> 对 <执行者
 | ai-bots | AI/LLM 工程 | 3 | 1 | 4 | 8 | prompt-eval, rag-quality-review, llm-cost-review |
 | workflow-bots | 流程/台账审计 | 5 | 2 | 4 | 11 | workflow-ledger, ops-improvement-loop, status-brief |
 | alignment-bots | 架构-实现对齐 | 4 | 4 | 4 | 12 | alignment-traceability, drift-register, acceptance-evidence-check |
-| steward-bots | SSOT/变更治理 | 5 | 3 | 4 | 12 | ssot-governance, change-control-gate, version-anchor-sync |
+| steward-bots | SSOT/变更治理 | 5 | 3 | 5 | 13 | ssot-governance, change-control-gate, version-anchor-sync, skill-admission |
 | authorization-bots | 授权/红线 | 2 | 3 | 5 | 10 | scope-authorization, opsec-budget, kill-switch |
 | engagement-bots | 红队战役编排 | 6 | 5 | 7 | 18 | engagement-planning, payload-registry |
 | payload-bots | 红队载荷管理 | 2 | 5 | 2 | 9 | skill-creator, payload-registry |

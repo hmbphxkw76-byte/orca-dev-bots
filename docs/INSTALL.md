@@ -74,7 +74,7 @@ orca bot create --offer --name <name> --purpose '<一句话 purpose>'
   - `mattpocock/<x>` → `shared/skills/upstream/mattpocock/<x>`
   - `pstack/<x>` → `shared/skills/upstream/pstack/<x>`
   - `local/<x>` → 在 `shared/skills/local/` 下递归查找名为 `<x>` 且含 `SKILL.md` 的目录
-  - 解析到的技能目录复制到 `<botHome>\skills\<x>\`（同名目录先删除再复制）
+  - 解析到的技能目录复制到 `<botHome>\skills\<x>\`（同名目录先删除再复制；`scripts/`、`references/`、`agents/` 等附属目录随技能目录一并复制）
   - 任一引用无法解析到含 `SKILL.md` 的目录时报错并以非 0 退出
 - **技能来源标记**：install.ps1 复制的每个技能目录都会写入 `skills\<x>\.installed-from`
   （内容为来源引用，如 `pstack/<skill-name>`），供 `-Prune` 判定目录是否由本脚本安装。
@@ -128,7 +128,7 @@ Prune 的判定规则：
 .\scripts\validate-skills.ps1
 ```
 
-全部通过时输出 `PASS` 并以 0 退出；否则列出错误并以 1 退出。脚本还会输出重复技能矩阵与 owner 报告（只读），并校验各 bot `SOUL.md` 提到的技能可在该 bot 的 `skills.yaml`/仓库解析、本地技能目录均含 `SKILL.md`（孤立 local 技能默认 WARN）。
+全部通过时输出 `PASS` 并以 0 退出；否则列出错误并以 1 退出。脚本还会输出重复技能矩阵与 owner 报告（只读），并校验各 bot `SOUL.md` 提到的技能可在该 bot 的 `skills.yaml`/仓库解析、本地技能目录均含 `SKILL.md`（孤立 local 技能默认 WARN）、含 `scripts/` 的技能目录逐脚本检查文件存在、UTF-8 可读且本地技能脚本无盘符绝对路径硬编码。
 
 本仓首要规则守卫（CI 同款，与项目侧守卫区分）：
 

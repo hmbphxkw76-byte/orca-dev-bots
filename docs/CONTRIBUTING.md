@@ -39,6 +39,8 @@
 
 先按 `docs/SKILL-BOUNDARY.md` 判定：跨项目通用的方法论才进 `shared/skills/local/`；项目专属领域能力/门禁/规则留在项目仓库。
 
+先过 `shared/skills/local/governance/skill-admission/SKILL.md`（引用名 `local/skill-admission`）的准入检查单：判定扩展分级（新增技能 / 新增配置入口 / 新增映射条目 / schema 变更）、命名与落位预检、登记三件、防技能通胀门槛（低频场景不预建技能，先检查既有技能能否承载）与 append-only 变更记录节；脚本类改动另需 `--help` 可运行、非法参数非零退出并附自测命令。
+
 1. 在 `shared/skills/local/<group>/<name>/` 下创建技能目录，包含 `SKILL.md`（目录必须带 `SKILL.md`，且被至少一个 bot 的 `skills.yaml` 引用；仅按需创建的适配器技能如 `executor-adapter` 例外）。
 2. `SKILL.md` 开头必须有 YAML frontmatter，至少包含 `name:` 与 `description:`：
 
@@ -54,7 +56,7 @@
 
 3. 附属文件（`references/`、`agents/`、`scripts/` 等）与技能目录一起保存。
 4. 在需要的 bot `skills.yaml` 中写 `local/<name>`；被多个 bot 引用时在 `docs/SKILL-MAP.md` 与 `docs/skill-owners.json` 标注唯一 owner（其余 bot 只引用同一 ref，不写变体）；同步更新 `docs/SKILL-MAP.md` 的技能计数与分组。
-5. 运行 `.\scripts\validate-skills.ps1`（校验引用、frontmatter、SOUL 技能提及、本地技能目录与重复技能 owner 报告）。
+5. 运行 `.\scripts\validate-skills.ps1`（校验引用、frontmatter、SOUL 技能提及、本地技能目录、技能 `scripts/` 脚本的 UTF-8 可读性与无盘符绝对路径硬编码、以及重复技能 owner 报告）。
 
 ## 更新上游技能
 
