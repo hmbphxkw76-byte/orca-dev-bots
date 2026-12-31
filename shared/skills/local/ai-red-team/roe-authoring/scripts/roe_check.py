@@ -32,8 +32,9 @@
        now 落在 [valid_from, valid_until] 内（未生效或已过期 FAIL）；
     4. digest：对机读块中除 digest、confirmations、digest_algorithm 外的全部内容
        做规范化 JSON（键排序、紧凑分隔、UTF-8）后用 hashlib 计算；digest 字段
-       必须与重新计算值一致（算法前缀与十六进制值都匹配），否则视为内容变更/
-       未确认，需重新确认并更新 digest；输出中会打印当前计算值便于更新；
+       必须与重新计算值一致（推荐 sha256:<hex>；裸十六进制按当前算法比较，算法
+       前缀不匹配或值不一致均 FAIL），否则视为内容变更/未确认，需重新确认并更新
+       digest；输出中会打印当前计算值便于更新；
     5. confirmations：非空列表；每条为对象且 confirmed_at 可解析、confirmed_by 与
        digest 非空；按 confirmed_at 非降序追加（禁止回写/重排历史）；最新记录
        的 digest 必须等于当前计算 digest（确认记录覆盖当前 digest）。
