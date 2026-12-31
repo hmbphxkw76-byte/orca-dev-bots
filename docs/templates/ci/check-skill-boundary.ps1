@@ -113,6 +113,7 @@ $GenericSkillNames = @(
   'setup-pre-commit',
   'sharpen',
   'show-me-your-work',
+  'skill-admission',
   'skill-creator',
   'sql-migration-review',
   'ssot-governance',

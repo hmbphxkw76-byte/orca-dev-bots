@@ -14,3 +14,4 @@ skills:
   - local/change-control-gate
   - local/approval-gate
   - local/version-anchor-sync
+  - local/skill-admission

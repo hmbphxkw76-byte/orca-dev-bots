@@ -6,7 +6,7 @@
 - **P** = `pstack/*`：vendored 自 [backnotprop/pstack](https://github.com/backnotprop/pstack)（MIT），路径 `shared/skills/upstream/pstack/<name>/`
 - **L** = `local/*`：本仓自写，路径 `shared/skills/local/<group>/<name>/`
 
-共 24 个 bot；vendored 上游技能 64 个（M 25 + P 39），local 技能 45 个，合计 109 个技能目录。
+共 24 个 bot；vendored 上游技能 64 个（M 25 + P 39），local 技能 46 个，合计 110 个技能目录。
 
 ## 通用 15 bots
 
@@ -33,7 +33,7 @@
 | Bot | 角色 | Matt Pocock（M） | pstack（P） | local（L） |
 |---|---|---|---|---|
 | `alignment-bots` | 架构-实现对齐官 | code-review, domain-modeling, writing-for-agents, to-spec | how, why, show-me-your-work, principle-prove-it-works | alignment-traceability, drift-register, acceptance-evidence-check, approval-gate |
-| `steward-bots` | SSOT 与变更治理官 | domain-modeling, writing-for-agents, grill-with-docs, grilling, to-spec | show-me-your-work, principle-encode-lessons-in-structure, principle-minimize-reader-load | ssot-governance, change-control-gate, approval-gate, version-anchor-sync |
+| `steward-bots` | SSOT 与变更治理官 | domain-modeling, writing-for-agents, grill-with-docs, grilling, to-spec | show-me-your-work, principle-encode-lessons-in-structure, principle-minimize-reader-load | ssot-governance, change-control-gate, approval-gate, version-anchor-sync, skill-admission |
 | `workflow-bots` | 流程与账本审计官 | chief-of-staff, handoff, retro, writing-for-agents, to-tickets | reflect, show-me-your-work | workflow-ledger, ops-improvement-loop, status-brief, bot-handoff-protocol |
 | `authorization-bots` | 授权与红线条法官 | grilling, to-questionnaire | principle-boundary-discipline, principle-never-block-on-the-human, show-me-your-work | scope-authorization, approval-gate, opsec-budget, kill-switch, ops-improvement-loop |
 
@@ -56,7 +56,7 @@
 | `eval-bots` | 评测基线管理员 | tdd, research | benchmark-checklist, create-verification-skill, maintain-verification-skill, create-formal-verification-skill | benchmark-management, metric-definition |
 | `framework-bots` | 威胁框架与合规映射官 | research | — | framework-mapping, coverage-declaration, report-gate, status-brief |
 
-## local 45 技能分组
+## local 46 技能分组
 
 | 分组 | 技能 |
 |---|---|
@@ -70,7 +70,7 @@
 | `local/maintain`（2） | tech-debt-audit, dependency-upgrade |
 | `local/research`（1） | research-brief |
 | `local/ai`（4） | prompt-eval, rag-quality-review, llm-cost-review, guardrail-checklist |
-| `local/governance`（13） | alignment-traceability, drift-register, acceptance-evidence-check, ssot-governance, change-control-gate, version-anchor-sync, workflow-ledger, ops-improvement-loop, scope-authorization, approval-gate, opsec-budget, kill-switch, governance-close-loop |
+| `local/governance`（14） | alignment-traceability, drift-register, acceptance-evidence-check, ssot-governance, change-control-gate, version-anchor-sync, workflow-ledger, ops-improvement-loop, scope-authorization, approval-gate, opsec-budget, kill-switch, governance-close-loop, skill-admission |
 | `local/ai-red-team`（9） | engagement-planning, payload-registry, evidence-chain-audit, proof-card, report-gate, benchmark-management, metric-definition, framework-mapping, coverage-declaration |
 
 ## 技能 owner（主责 bot）
@@ -90,7 +90,7 @@
 | `devops-bots` | setup-pre-commit, git-closeout（必清） |
 | `docs-bots` | writing-for-agents |
 | `uiux-bots` | prototype |
-| `steward-bots` | principle-encode-lessons-in-structure |
+| `steward-bots` | principle-encode-lessons-in-structure, skill-admission（技能仓库扩展准入检查单，归 SSOT 与变更治理官） |
 | `workflow-bots` | ops-improvement-loop |
 | `authorization-bots` | principle-never-block-on-the-human, approval-gate, opsec-budget, scope-authorization, kill-switch |
 | `evidence-bots` | report-gate |
