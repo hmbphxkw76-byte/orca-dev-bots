@@ -383,7 +383,7 @@ git add <files> && git commit -m '<msg>' && git sync
 | **跨项目通用方法**（多个项目/角色都需要） | 回写 orca-dev-bots：加到对应 owner bot 的 `skills.yaml`（必要时更新 `SOUL.md`、`docs/SKILL-MAP.md`、`docs/skill-owners.json`）→ `validate-skills.ps1` → 安装到实例 → 从实例增量表删行。 |
 | **角色组合扩展**（如 `3-plan` = lead + architect + 产品/复盘技能） | 在 `docs/SKILL-MAP.md` 的实例映射表登记为组合扩展（或新增组合模板说明），保留增量表记录；若多项目复用同一组合，评估固化为新模板骨架/组合清单。 |
 | **项目专属/临时技能** | 不回写模板；标注项目名与复核日期，优先移入项目仓库（项目专属技能/门禁），实例只保留必要的桥接技能。 |
-| **模板新增/升级导致的 `MISSING`/`MISMATCH`** | 按 §6 重装实例（骨架同名用 `install.ps1 -Bot <骨架>`；自定义名按 §2 复制并写 `.installed-from`），重跑 `doctor-installed.ps1` 确认 `OK` 或仅剩已记录增量。 |
+| **模板新增/升级导致的 `MISSING`/`MISMATCH`** | 按 §6 重装实例（自定义实例名用 `install.ps1 -Bot <骨架> -Instance <实例名>`，如 `-Bot devops-bots -Instance 7-devops`；组合骨架对同一实例依次执行各骨架；无独立模板的瘦适配器用 `install.ps1 -Instance <实例名>` 仅写入首要规则），重跑 `doctor-installed.ps1` 确认 `OK` 或仅剩已记录增量。 |
 
 ### 11.3 例行核对
 

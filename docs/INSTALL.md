@@ -30,8 +30,17 @@ orca bot create --offer --name <name> --purpose '<一句话 purpose>'
 ## 2. 使用 install.ps1 安装
 
 ```powershell
-# 安装单个 bot
+# 安装单个 bot（目标目录 ~/.orca/bots/<name>）
 .\install.ps1 -Bot <name>
+
+# 把骨架安装到已有自定义实例目录（实例名与骨架名不同时，用 -Instance 指定 bot home 名）
+.\install.ps1 -Bot dev-bots -Instance 2-dev
+# 组合骨架（如 3-plan = lead-bots + architect-bots 并集；重复执行只刷新置顶首要规则与技能，不删未声明技能）
+.\install.ps1 -Bot lead-bots -Instance 3-plan
+.\install.ps1 -Bot architect-bots -Instance 3-plan
+
+# 仅写入首要规则（给无独立模板的已有实例/瘦适配器，如 8-paw）：只注入 SOUL managed block + TEAM-RULES.md
+.\install.ps1 -Instance 8-paw
 
 # 安装所有 bot（跳过 bots/_template）
 .\install.ps1 -All
@@ -55,6 +64,7 @@ orca bot create --offer --name <name> --purpose '<一句话 purpose>'
 行为说明：
 
 - 目标目录：`$env:USERPROFILE\.orca\bots\<name>`（可用 `-BotsRoot <路径>` 覆盖根目录，便于临时目录自验）。不存在则提示 `orca bot create --offer ...` 命令并非 0 退出。
+- **-Instance <botHomeName>**：指定实际 bot home 目录名（默认等于模板 `-Bot <name>`）。用于真实实例名与仓库骨架名不同的场景（如 `-Bot dev-bots -Instance 2-dev`）；`-Bot` 仍选模板定义，`-Instance` 只改目标目录。不指定 `-Bot` 只给 `-Instance` 时为规则模式：仅注入 SOUL 置顶 managed block 并安装 `TEAM-RULES.md`，不动技能与记忆。
 - **SOUL.md**：不存在时从 bot 定义模板安装；已存在时**保留实例已有内容**，只幂等替换/追加 `<!-- BEGIN team-rules --> ... <!-- END team-rules -->` 首要规则 managed block，并把它放在标题行之后的最顶部（重复运行不重复插入、位置不漂移）。
 - **TEAM-RULES.md**：每次安装/升级把 `shared/rules/TEAM-RULES.md` 复制到 bot home 根目录（与 `SOUL.md` 同级），并在输出中提示“已写入首要规则”。
 - **不碰 Orca 托管文件**：不修改 bot home 的 `AGENTS.md`、`CLAUDE.md`、`bot.json`。
@@ -72,7 +82,7 @@ orca bot create --offer --name <name> --purpose '<一句话 purpose>'
   将删除的技能目录），不写任何文件；引用无法解析或 bot home 不存在时同样报 `ERROR` 并以非 0 退出。
 - **-Skill <ref>**：单技能增装，只解析并安装该 ref 到 `<botHome>\skills\`（与全量安装相同的
   解析/覆盖/标记逻辑），不改 SOUL.md/MEMORY.md。ref 必须存在于技能源，否则报 `ERROR` 并以
-  退出码 2 结束。`-Skill` 必须与 `-Bot` 组合，不能与 `-All`、`-Prune` 组合。
+  退出码 2 结束。`-Skill` 必须与 `-Bot` 组合（可再加 `-Instance` 指定目标实例），不能与 `-All`、`-Prune` 组合。
 - **-Prune [-IncludeUnmarked]**：安装时按 `skills.yaml` 对齐技能目录，详见第 3 节。
 - `-All` 会依次处理所有 bot；目标 bot home 不存在的会提示创建命令并最终以非 0 退出。
 

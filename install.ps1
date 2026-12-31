@@ -1,6 +1,7 @@
 [CmdletBinding(SupportsShouldProcess = $true)]
 param(
   [string]$Bot,
+  [string]$Instance = '',
   [switch]$All,
   [switch]$Force,
   [switch]$Prune,
@@ -68,6 +69,48 @@ function Set-SoulTeamRulesBlock {
   }
   $out = $normalizedText -replace "`n", "`r`n"
   [System.IO.File]::WriteAllText($SoulPath, $out, $utf8NoBom)
+}
+
+function Install-TeamRulesFiles {
+  param(
+    [string]$BotHome,
+    [string]$Label,
+    [string]$SoulTemplatePath = ''
+  )
+
+  $preview = $WhatIfPreference
+  $soulDst = Join-Path $BotHome 'SOUL.md'
+  $teamRulesBlock = Get-TeamRulesBlock
+
+  if ($preview) {
+    if (Test-Path -LiteralPath $soulDst) {
+      Write-Host "  would update SOUL.md team-rules managed block (preserve existing content)"
+    } else {
+      Write-Host "  would install SOUL.md from template with team-rules managed block"
+    }
+    Write-Host "  would install TEAM-RULES.md (P0 team rules)"
+    return $true
+  }
+
+  if (-not (Test-Path -LiteralPath $soulDst)) {
+    if ($SoulTemplatePath -and (Test-Path -LiteralPath $SoulTemplatePath)) {
+      Copy-Item -LiteralPath $SoulTemplatePath -Destination $soulDst -Force
+    } else {
+      Write-Host ("ERROR: [{0}] missing SOUL.md: {1}" -f $Label, $soulDst)
+      return $false
+    }
+  }
+  Set-SoulTeamRulesBlock -SoulPath $soulDst -Block $teamRulesBlock
+  Write-Host "  updated SOUL.md team-rules managed block (preserved instance content)"
+
+  if (-not (Test-Path -LiteralPath $TeamRulesSource)) {
+    Write-Host ("ERROR: [{0}] missing team rules source: {1}" -f $Label, $TeamRulesSource)
+    return $false
+  }
+  Copy-Item -LiteralPath $TeamRulesSource -Destination (Join-Path $BotHome 'TEAM-RULES.md') -Force
+  $rulesNotice = -join ([char[]]@(0x5DF2, 0x5199, 0x5165, 0x9996, 0x8981, 0x89C4, 0x5219))
+  Write-Host ("  installed TEAM-RULES.md (P0 team rules; {0})" -f $rulesNotice)
+  return $true
 }
 
 function Read-SkillsYaml {
@@ -324,60 +367,40 @@ function Install-BotDefinition {
   param([pscustomobject]$Def)
 
   $name = $Def.Name
-  $botHome = Join-Path $BotsRoot $name
+  $targetName = if ([string]::IsNullOrWhiteSpace($Instance)) { $name } else { $Instance.Trim() }
+  $label = if ($targetName -ne $name) { "{0} <- {1}" -f $targetName, $name } else { $name }
+  $botHome = Join-Path $BotsRoot $targetName
   $preview = $WhatIfPreference
 
   if (-not (Test-Path -LiteralPath $botHome -PathType Container)) {
     $parsedForPurpose = Read-SkillsYaml -Path $Def.Yaml
     $purpose = '<purpose>'
     if ($parsedForPurpose.Purpose) { $purpose = $parsedForPurpose.Purpose }
-    Write-Host ("ERROR: [{0}] bot home does not exist: {1}" -f $name, $botHome)
+    Write-Host ("ERROR: [{0}] bot home does not exist: {1}" -f $label, $botHome)
     Write-Host "Create the bot first, then re-run install.ps1:"
-    Write-Host ("  orca bot create --offer --name {0} --purpose '{1}'" -f $name, $purpose)
+    Write-Host ("  orca bot create --offer --name {0} --purpose '{1}'" -f $targetName, $purpose)
     return $false
   }
 
   if ($preview) {
-    Write-Host ("WhatIf preview for bot '{0}' -> {1} (no files will be written)" -f $name, $botHome)
+    Write-Host ("WhatIf preview for bot '{0}' -> {1} (no files will be written)" -f $label, $botHome)
   } else {
-    Write-Host ("Installing bot '{0}' -> {1}" -f $name, $botHome)
+    Write-Host ("Installing bot '{0}' -> {1}" -f $label, $botHome)
   }
 
-  # SOUL.md: preserve instance content; only replace/append the managed team-rules block.
+  # SOUL.md + TEAM-RULES.md: preserve instance SOUL content, inject/replace only the
+  # managed team-rules block at the top, and copy the single-source rules file.
   $soulSrc = Join-Path $Def.Dir 'SOUL.md'
   if (-not (Test-Path -LiteralPath $soulSrc)) {
-    Write-Host ("ERROR: [{0}] missing SOUL.md: {1}" -f $name, $soulSrc)
+    Write-Host ("ERROR: [{0}] missing SOUL.md: {1}" -f $label, $soulSrc)
     return $false
   }
-  $teamRulesBlock = Get-TeamRulesBlock
-  $soulDst = Join-Path $botHome 'SOUL.md'
-  if ($preview) {
-    if (Test-Path -LiteralPath $soulDst) {
-      Write-Host "  would update SOUL.md team-rules managed block (preserve existing content)"
-    } else {
-      Write-Host "  would install SOUL.md from template with team-rules managed block"
-    }
-  } else {
-    if (-not (Test-Path -LiteralPath $soulDst)) {
-      Copy-Item -LiteralPath $soulSrc -Destination $soulDst -Force
-    }
-    Set-SoulTeamRulesBlock -SoulPath $soulDst -Block $teamRulesBlock
-    Write-Host "  updated SOUL.md team-rules managed block (preserved instance content)"
-  }
-
-  # Team rules: install the single-source rule body into bot home root.
-  $rulesSrc = $TeamRulesSource
-  if (-not (Test-Path -LiteralPath $rulesSrc)) {
-    Write-Host ("ERROR: [{0}] missing team rules source: {1}" -f $name, $rulesSrc)
+  if (-not (Test-Path -LiteralPath $TeamRulesSource)) {
+    Write-Host ("ERROR: [{0}] missing team rules source: {1}" -f $label, $TeamRulesSource)
     return $false
   }
-  $rulesDst = Join-Path $botHome 'TEAM-RULES.md'
-  if ($preview) {
-    Write-Host "  would install TEAM-RULES.md (P0 team rules)"
-  } else {
-    Copy-Item -LiteralPath $rulesSrc -Destination $rulesDst -Force
-    $rulesNotice = -join ([char[]]@(0x5DF2, 0x5199, 0x5165, 0x9996, 0x8981, 0x89C4, 0x5219))
-    Write-Host ("  installed TEAM-RULES.md (P0 team rules; {0})" -f $rulesNotice)
+  if (-not (Install-TeamRulesFiles -BotHome $botHome -Label $label -SoulTemplatePath $soulSrc)) {
+    return $false
   }
 
   $templateDir = Join-Path $RepoRoot 'bots\_template'
@@ -487,8 +510,8 @@ function Install-BotDefinition {
   return $ok
 }
 
-if ($All -and -not [string]::IsNullOrWhiteSpace($Bot)) {
-  Write-Host "ERROR: specify either -Bot <name> or -All, not both."
+if ($All -and (-not [string]::IsNullOrWhiteSpace($Bot) -or -not [string]::IsNullOrWhiteSpace($Instance))) {
+  Write-Host "ERROR: specify either -Bot/-Instance or -All, not both."
   exit 2
 }
 if ($All -and -not [string]::IsNullOrWhiteSpace($Skill)) {
@@ -499,22 +522,47 @@ if ($Prune -and -not [string]::IsNullOrWhiteSpace($Skill)) {
   Write-Host "ERROR: -Skill cannot be combined with -Prune."
   exit 2
 }
+if ($Prune -and [string]::IsNullOrWhiteSpace($Bot)) {
+  Write-Host "ERROR: -Prune requires -Bot <template>."
+  exit 2
+}
 if ((-not [string]::IsNullOrWhiteSpace($Skill)) -and [string]::IsNullOrWhiteSpace($Bot)) {
-  Write-Host "ERROR: -Skill requires -Bot <name>."
+  Write-Host "ERROR: -Skill requires -Bot <template> (optionally with -Instance <botHomeName>)."
   exit 2
 }
 if ($IncludeUnmarked -and -not $Prune) {
   Write-Host "ERROR: -IncludeUnmarked is only valid together with -Prune."
   exit 2
 }
-if ((-not $All) -and [string]::IsNullOrWhiteSpace($Bot)) {
-  Write-Host "Usage: install.ps1 -Bot <name> [-Force] [-Prune [-IncludeUnmarked]] [-WhatIf] [-BotsRoot <path>]"
+if ((-not $All) -and [string]::IsNullOrWhiteSpace($Bot) -and [string]::IsNullOrWhiteSpace($Instance)) {
+  Write-Host "Usage: install.ps1 -Bot <template> [-Instance <botHomeName>] [-Force] [-Prune [-IncludeUnmarked]] [-WhatIf] [-BotsRoot <path>]"
+  Write-Host "       install.ps1 -Instance <botHomeName> [-WhatIf] [-BotsRoot <path>]   # rules-only: inject SOUL block + TEAM-RULES.md"
   Write-Host "       install.ps1 -All [-Force] [-Prune [-IncludeUnmarked]] [-WhatIf] [-BotsRoot <path>]"
-  Write-Host "       install.ps1 -Bot <name> -Skill <source>/<name> [-WhatIf] [-BotsRoot <path>]"
+  Write-Host "       install.ps1 -Bot <template> [-Instance <botHomeName>] -Skill <source>/<name> [-WhatIf] [-BotsRoot <path>]"
   exit 2
 }
 
 $definitions = @(Find-BotDefinitions)
+
+# Rules-only install for existing bot homes without a template definition (e.g. thin adapters):
+# inject/update the managed team-rules block in SOUL.md and install TEAM-RULES.md. Nothing else is touched.
+if ([string]::IsNullOrWhiteSpace($Bot) -and -not [string]::IsNullOrWhiteSpace($Instance)) {
+  $targetName = $Instance.Trim()
+  $botHome = Join-Path $BotsRoot $targetName
+  if (-not (Test-Path -LiteralPath $botHome -PathType Container)) {
+    Write-Host ("ERROR: [{0}] bot home does not exist: {1}" -f $targetName, $botHome)
+    Write-Host "Create the bot first, then re-run install.ps1:"
+    Write-Host ("  orca bot create --offer --name {0} --purpose '<purpose>'" -f $targetName)
+    exit 1
+  }
+  if ($WhatIfPreference) {
+    Write-Host ("WhatIf preview for bot '{0}' -> {1} (no files will be written)" -f $targetName, $botHome)
+  } else {
+    Write-Host ("Installing team rules for bot '{0}' -> {1}" -f $targetName, $botHome)
+  }
+  if (-not (Install-TeamRulesFiles -BotHome $botHome -Label $targetName)) { exit 1 }
+  exit 0
+}
 
 # Single-skill add-on install: resolve and install exactly one ref for one bot.
 if (-not [string]::IsNullOrWhiteSpace($Skill)) {
@@ -524,27 +572,28 @@ if (-not [string]::IsNullOrWhiteSpace($Skill)) {
     exit 1
   }
 
-  $skillBotHome = Join-Path $BotsRoot $Bot
+  $skillTargetName = if ([string]::IsNullOrWhiteSpace($Instance)) { $Bot } else { $Instance.Trim() }
+  $skillBotHome = Join-Path $BotsRoot $skillTargetName
   if (-not (Test-Path -LiteralPath $skillBotHome -PathType Container)) {
     $parsedForPurpose = Read-SkillsYaml -Path $skillTargetDef.Yaml
     $purpose = '<purpose>'
     if ($parsedForPurpose.Purpose) { $purpose = $parsedForPurpose.Purpose }
-    Write-Host ("ERROR: [{0}] bot home does not exist: {1}" -f $Bot, $skillBotHome)
+    Write-Host ("ERROR: [{0}] bot home does not exist: {1}" -f $skillTargetName, $skillBotHome)
     Write-Host "Create the bot first, then re-run install.ps1:"
-    Write-Host ("  orca bot create --offer --name {0} --purpose '{1}'" -f $Bot, $purpose)
+    Write-Host ("  orca bot create --offer --name {0} --purpose '{1}'" -f $skillTargetName, $purpose)
     exit 1
   }
 
   $resolvedSkill = Resolve-SkillRef -Ref $Skill
   if (-not $resolvedSkill.Ok) {
-    Write-Host ("ERROR: [{0}] {1}" -f $Bot, $resolvedSkill.Error)
+    Write-Host ("ERROR: [{0}] {1}" -f $skillTargetName, $resolvedSkill.Error)
     exit 2
   }
 
   if ($WhatIfPreference) {
-    Write-Host ("WhatIf preview for bot '{0}' -> {1} (no files will be written)" -f $Bot, $skillBotHome)
+    Write-Host ("WhatIf preview for bot '{0}' -> {1} (no files will be written)" -f $skillTargetName, $skillBotHome)
   } else {
-    Write-Host ("Installing skill '{0}' for bot '{1}' -> {2}" -f $Skill, $Bot, $skillBotHome)
+    Write-Host ("Installing skill '{0}' for bot '{1}' -> {2}" -f $Skill, $skillTargetName, $skillBotHome)
   }
   if (-not (Install-SkillRef -Ref $Skill -Resolved $resolvedSkill -SkillsRoot (Join-Path $skillBotHome 'skills'))) { exit 1 }
   exit 0

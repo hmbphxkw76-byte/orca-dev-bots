@@ -114,7 +114,7 @@
 
 - 模板清单是**期望基线**；实例增量必须按 `docs/DEPLOY-PLAYBOOK.md` 的「实例层增量」记录并定期判断是否回写模板，避免模板与实例漂移。
 - `3-plan` 的 12 个增量中，通用方法类应回写模板/组合说明，项目专属或临时技能不得写入模板。
-- 重装/对齐实例时用 `.\install.ps1 -Bot <骨架名>`（骨架同名）或按 `docs/DEPLOY-PLAYBOOK.md` §2 复制；差异只用 `.\scripts\doctor-installed.ps1` 检查，不手工删装。
+- 重装/对齐实例时用 `.\install.ps1 -Bot <骨架名> -Instance <实例名>`（自定义实例名，如 `-Bot dev-bots -Instance 2-dev`；组合骨架可依次跑 `lead-bots` 与 `architect-bots` 同一实例；无独立模板的瘦适配器用 `.\install.ps1 -Instance 8-paw` 仅写首要规则）；差异只用 `.\scripts\doctor-installed.ps1` 检查，不手工删装。
 
 ## 变更规则
 

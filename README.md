@@ -44,7 +44,7 @@
 │  └─ bot-generic-skill-names.txt # 通用技能名清单（生成项目守卫用；内嵌快照在模板脚本中）
 ├─ .github/workflows/validate.yml # 本仓 CI：validate-skills.ps1 + check-team-rules.ps1
 ├─ RULES.md                   # 首要规则（P0）顶层入口（规则本体见 shared/rules/TEAM-RULES.md）
-├─ install.ps1                # 安装 bot 定义/技能/首要规则到 ~/.orca/bots/<name>（支持 -BotsRoot）
+├─ install.ps1                # 安装 bot 定义/技能/首要规则到 ~/.orca/bots/<name>（支持 -Instance/-BotsRoot）
 ├─ upstream.lock.json         # 上游仓库 commit 与白名单技能锁定
 ├─ THIRD-PARTY-NOTICES.md     # 第三方许可与署名
 └─ .gitignore
@@ -77,6 +77,14 @@ orca bot create --offer --name dev-bots --purpose '<一句话 purpose>'
 
 # 可选：覆盖已有 MEMORY.md / memory/projects.md（默认不覆盖已有记忆）
 .\install.ps1 -Bot dev-bots -Force
+
+# 可选：把骨架安装到已有自定义实例名（保留实例 SOUL 内容，仅置顶注入首要规则）
+.\install.ps1 -Bot dev-bots -Instance 2-dev
+.\install.ps1 -Bot lead-bots -Instance 3-plan
+.\install.ps1 -Bot architect-bots -Instance 3-plan
+
+# 可选：仅写入首要规则到已有实例（无独立模板的瘦适配器，如 8-paw）
+.\install.ps1 -Instance 8-paw
 
 # 可选：安装所有 bot（目标目录不存在的 bot 会提示先创建）
 .\install.ps1 -All
