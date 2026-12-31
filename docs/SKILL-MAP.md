@@ -105,11 +105,11 @@
 | 实例 | 对应模板骨架 | 模板技能数 | 当前实例技能数 | 差异说明 |
 |---|---|---|---|---|
 | `2-dev` | `dev-bots` | 13 | 13 | 一致 |
-| `3-plan` | `lead-bots` + `architect-bots` 扩展集 | 27（并集） | 39 | 模板并集 27 + 已登记实例增量 12 个（figure-it-out, grill-me, ops-improvement-loop, principle-encode-lessons-in-structure, principle-never-block-on-the-human, principle-prove-it-works, reframe, research-brief, sharpen, to-questionnaire, triage, workflow-ledger）；`governance-close-loop` 已装（2026-12-31 对齐） |
+| `3-plan` | `lead-bots` + `architect-bots` 扩展集 | 28（并集） | 39 | 模板并集 28（`lead-bots` 16 + `architect-bots` 17 − 重叠 5）+ 已登记实例增量 12 个（figure-it-out, grill-me, ops-improvement-loop, principle-encode-lessons-in-structure, principle-never-block-on-the-human, principle-prove-it-works, reframe, research-brief, sharpen, to-questionnaire, triage, workflow-ledger）= 40；实例 39 尚缺批次2新增 `autonomous-dispatch`（按 §11.2 重装对齐）；`governance-close-loop` 已装（2026-12-31 对齐） |
 | `4-review` | `review-bots` | 9 | 9 | 一致 |
 | `5-security` | `security-bots` | 10 | 10 | 一致 |
 | `6-qa` | `qa-bots` | 9 | 9 | 一致 |
-| `7-devops` | `devops-bots` | 9 | 9 | 一致（`local/git-closeout` 已装，2026-12-31 对齐） |
+| `7-devops` | `devops-bots` | 10 | 9 | `local/git-closeout` 已装（2026-12-31 对齐）；批次2新增 `local/async-campaign-ops` 待按 §11.2 重装对齐 |
 | `8-paw` | 瘦适配器（按 `executor-adapter` 骨架，无独立模板 bot） | 3 | 3 | `bot-handoff-protocol` + `status-brief` + `executor-adapter` |
 
 - 模板清单是**期望基线**；实例增量必须按 `docs/DEPLOY-PLAYBOOK.md` 的「实例层增量」记录并定期判断是否回写模板，避免模板与实例漂移。
