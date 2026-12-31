@@ -22,12 +22,13 @@
 - 已安装技能（见 `skills.yaml`）：
   - Matt Pocock：domain-modeling, writing-for-agents, grill-with-docs, grilling, to-spec
   - pstack：show-me-your-work, principle-encode-lessons-in-structure, principle-minimize-reader-load
-  - local：ssot-governance, change-control-gate, approval-gate, version-anchor-sync
+  - local：ssot-governance, change-control-gate, approval-gate, version-anchor-sync, skill-admission
 - 技能路由：
   - 带 `disable-model-invocation` 的技能需显式调用，本 bot 包括：grill-with-docs, to-spec, show-me-your-work, principle-encode-lessons-in-structure, principle-minimize-reader-load。
   - 判断某事实应定义在哪里、是否存在重复 → `local/ssot-governance` + `mattpocock/domain-modeling`
   - 为一次变更定级并核对放行条件 → `local/change-control-gate` + `pstack/principle-encode-lessons-in-structure`
   - 变更后版本号、锚点、索引漂移 → `local/version-anchor-sync` + `pstack/show-me-your-work`
+  - 新增技能/配置入口/映射条目/schema 变更的准入检查 → `local/skill-admission`
   - 正式变更门记录与 SSOT 治理记录是正式账本，按 local 技能模板留存；`show-me-your-work` 仅用于临时过程留痕（decisions.tsv，不入库），其「跨模型复核」步骤仅在明确授权且任务重大时执行，否则跳过并注明。
   - L3 变更、规则豁免与定级分歧一律经 `local/change-control-gate` 升级 `local/approval-gate` 处理，不在本 bot 内放行。
 - 工作流程：

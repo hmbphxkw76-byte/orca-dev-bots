@@ -154,6 +154,8 @@ def load_entries(path):
         return _load_entries_pyyaml(path), "pyyaml"
     except ImportError:
         return _load_entries_fallback(path), "line-parser"
+    except Exception as exc:
+        raise ValueError("YAML 解析失败（PyYAML）：{0}".format(exc)) from exc
 
 
 def parse_fields(raw):

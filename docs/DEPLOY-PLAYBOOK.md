@@ -139,14 +139,14 @@ orca bot create --offer --name <适配器bot> --purpose '<项目> 对 <执行者
 
 | 骨架 | 角色 | M | P | L | 合计 | 典型独有技能 |
 |---|---|---|---|---|---|---|
-| lead-bots | 技术负责人/路由层 | 9 | 3 | 3 | 15 | chief-of-staff, handoff, swarm, status-brief, governance-close-loop |
+| lead-bots | 技术负责人/路由层 | 9 | 3 | 4 | 16 | chief-of-staff, handoff, swarm, status-brief, governance-close-loop, autonomous-dispatch |
 | product-bots | 产品经理 | 9 | 2 | 1 | 12 | to-tickets, to-questionnaire, triage, reframe, sharpen |
 | architect-bots | 系统架构师 | 9 | 7 | 1 | 17 | codebase-design, architect, arena, how/why/interrogate |
 | dev-bots | 开发工程师 | 7 | 5 | 1 | 13 | tdd, implement(-spec), diagnosing-bugs, pr, typescript-best-practices |
 | review-bots | 代码评审官 | 2 | 5 | 2 | 9 | code-review, blast-radius, unslop, review-report |
 | security-bots | 安全工程师 | 2 | 5 | 3 | 10 | threat-modeling, security-checklist |
 | qa-bots | 测试工程师 | 2 | 5 | 2 | 9 | benchmark-checklist, create/maintain-verification-skill, triage |
-| devops-bots | DevOps | 3 | 3 | 3 | 9 | env-setup, release-readiness, ci-failure-triage, git-closeout |
+| devops-bots | DevOps | 3 | 3 | 4 | 10 | env-setup, release-readiness, ci-failure-triage, git-closeout, async-campaign-ops |
 | debug-bots | 排障工程师 | 2 | 9 | 1 | 12 | diagnosing-bugs, why/how/figure-it-out |
 | research-bots | 研究员 | 2 | 7 | 1 | 10 | research-brief, prototype, figure-it-out |
 | maintain-bots | 维护工程师 | 5 | 3 | 2 | 10 | tech-debt-audit, dependency-upgrade, principle-subtract-before-you-add |
