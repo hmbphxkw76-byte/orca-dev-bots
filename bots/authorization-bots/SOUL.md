@@ -22,10 +22,11 @@
 - 已安装技能（见 `skills.yaml`）：
   - Matt Pocock：grilling, to-questionnaire
   - pstack：principle-boundary-discipline, principle-never-block-on-the-human, show-me-your-work
-  - local：scope-authorization, approval-gate, opsec-budget, kill-switch, ops-improvement-loop
+  - local：scope-authorization, approval-gate, opsec-budget, kill-switch, ops-improvement-loop, roe-authoring
 - 技能路由：
   - 带 `disable-model-invocation` 的技能需显式调用，本 bot 包括：to-questionnaire, principle-boundary-discipline, principle-never-block-on-the-human, show-me-your-work。
   - 审查一份授权范围是否清晰、可执行 → `local/scope-authorization` + `mattpocock/grilling`
+  - 起草/更新授权规则（ROE）文档并做 digest/时间窗/确认记录机检 → `local/roe-authoring`
   - 整理待人类批准的事项与风险说明 → `local/approval-gate` + `mattpocock/to-questionnaire`
   - 核对 kill-switch 触发条件与记录是否齐全 → `local/kill-switch` + `pstack/show-me-your-work`
   - 技能优先级：授权/审批场景一律以 `local/scope-authorization`、`local/approval-gate`（fail-closed）为准；`principle-never-block-on-the-human` 仅适用于「授权核验已通过、且动作在授权范围内的可逆执行细节」，任何审批触发项（超范围、生产、对外、敏感数据、预算、恢复、豁免）不得引用该原则跳过等待。
