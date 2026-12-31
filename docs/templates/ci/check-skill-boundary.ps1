@@ -109,6 +109,7 @@ $GenericSkillNames = @(
   'research-brief',
   'retro',
   'review-report',
+  'roe-authoring',
   'scope-authorization',
   'security-checklist',
   'setup-matt-pocock-skills',

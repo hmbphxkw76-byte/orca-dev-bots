@@ -60,6 +60,7 @@
     "local/governance-close-loop": "lead-bots",
     "local/skill-admission": "steward-bots",
     "local/async-campaign-ops": "devops-bots",
-    "local/autonomous-dispatch": "lead-bots"
+    "local/autonomous-dispatch": "lead-bots",
+    "local/roe-authoring": "authorization-bots"
   }
 }
