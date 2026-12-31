@@ -14,8 +14,9 @@
     3. 改动联动（--changed 提供时）：每个改动文件至少命中一条 changes 映射
        （精确匹配、目录前缀或通配符 fnmatch）；漏登记即 FAIL。
     4. 决策事件日志（--decision-log 提供时）：JSONL 逐行对象，必填非空字段
-       event_id / timestamp / type / actor / basis / fallback_path；type 仅允许
-       decision 或 concurrency_change；timestamp 为 ISO8601；event_id 唯一；不得有坏行。
+       event_id / timestamp / type / actor / decision / basis / fallback_path
+       （order_id 可选）；type 仅允许 decision 或 concurrency_change；timestamp 为 ISO8601；
+       event_id 唯一；不得有坏行。
     5. append-only（--previous-decision-log 提供时）：旧日志的每个非空行必须原样
        出现在新日志开头（前缀匹配）；历史行被改写、删除或重排即 FAIL。
        该参数必须与 --decision-log 同时提供。
@@ -89,8 +90,9 @@ def change_matches(change, path):
 
 
 def read_jsonl_lines(path):
+    # 保留非空行原文（仅去换行），用于 append-only 前缀逐行原样比对。
     with open(path, "r", encoding="utf-8-sig") as handle:
-        return [raw.strip() for raw in handle.readlines() if raw.strip()]
+        return [raw.rstrip("\r\n") for raw in handle.readlines() if raw.strip()]
 
 
 def main(argv=None):
@@ -227,7 +229,7 @@ def main(argv=None):
             add("append-only 历史", "FAIL" if args.previous_decision_log else "SKIP",
                 "决策日志缺失，无法校验前缀" if args.previous_decision_log else "--previous-decision-log 未提供")
         else:
-            required = ["event_id", "timestamp", "type", "actor", "basis", "fallback_path"]
+            required = ["event_id", "timestamp", "type", "actor", "decision", "basis", "fallback_path"]
             problems = []
             seen = {}
             try:

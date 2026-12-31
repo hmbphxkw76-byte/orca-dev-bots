@@ -357,7 +357,7 @@ git add <files> && git commit -m '<msg>' && git sync
 
 **定义**：模板 = 本仓库 `bots/*/skills.yaml` 与 `docs/SKILL-MAP.md` 的骨架基线；实例 = `~/.orca/bots/<实例名>/skills/` 的实际安装内容；**实例增量** = 实例里有、模板组合（一个或多个骨架并集）里没有的技能（`EXTRA`），以及模板有、实例缺的技能（`MISSING`）或来源标记不一致（`MISMATCH`）。
 
-**现状示例（2026-12-31 对齐后）**：`3-plan` 实际 39 个技能，等于 `lead-bots` + `architect-bots` 并集 27 个 + 已登记实例增量 12 个（`governance-close-loop` 已装）；`7-devops` 实际 9 个，已与 `devops-bots` 对齐（含 `local/git-closeout`）。`scripts/doctor-installed.ps1` 当前报告 6 个实例 `OK`，仅 `3-plan` 保留 12 个已登记 `EXTRA` 增量（只读输出，不修改任何文件）。
+**现状示例（2026-12-31 对齐基线）**：`3-plan` 实例基线 39 个技能 = 上一版 `lead-bots` + `architect-bots` 并集 27 个 + 已登记实例增量 12 个（`governance-close-loop` 已装）；批次2后模板并集为 28（`lead-bots` 16 + `architect-bots` 17 − 重叠 5），实例尚缺 `autonomous-dispatch`，重装后应为 28 + 12 = 40。`7-devops` 实例基线 9 个（含 `local/git-closeout`）；批次2后 `devops-bots` 模板为 10（新增 `local/async-campaign-ops`），待按 §11.2 重装对齐。`scripts/doctor-installed.ps1` 以实际只读输出为准（不修改任何文件）。
 
 ### 11.1 记录规范（实例状态，不进模板）
 

@@ -82,7 +82,7 @@ python scripts/linkage_check.py --repo <根目录> --linkage-map <linkage JSON> 
 ```
 
 - `linkage-map` 为 JSON 列表（或 `{"entries":[...]}`），每项 `{"changes": ["相对路径或前缀"], "docs": ["需同步文档相对路径"]}`；校验结构、每个 `docs` 文件存在；传 `--changed` 时逐项核对每个改动文件都命中映射。
-- `--decision-log` 校验 JSONL 逐行完整性、必填字段（`event_id`、`timestamp`、`type`、`actor`、`basis`、`fallback_path`）与 `event_id` 唯一；`type` 仅允许 `decision` / `concurrency_change`；传 `--previous-decision-log` 时校验旧日志是当前日志的逐行前缀（append-only，禁止回写历史）。
+- `--decision-log` 校验 JSONL 逐行完整性、必填字段（`event_id`、`timestamp`、`type`、`actor`、`decision`、`basis`、`fallback_path`；`order_id` 可选）与 `event_id` 唯一；`type` 仅允许 `decision` / `concurrency_change`；传 `--previous-decision-log` 时校验旧日志非空行是当前日志的逐行原文前缀（append-only，禁止回写历史）。
 - 任一 FAIL 非零退出；`--help` 可运行；非法参数非零退出。
 
 ## 输出格式

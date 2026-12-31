@@ -48,7 +48,7 @@ description: "无人值守长跑 campaign 的运维方法：锁互斥与接管�
 | 项 | 检查内容 | 通过判据 |
 |---|---|---|
 | G1 | 锁状态 | 锁文件不存在/已释放/租约已过期；锁仍被有效持有时 FAIL；过期接管须附现势核查 |
-| G2 | 后台任务逐项清算 | 后台任务清单存在且逐项列明终态（completed/done/stopped/exited/terminated/failed/killed/not_found），无 running/pending/未知项；除 not_found 外 `task_id` 须与账本勾稽存在 |
+| G2 | 后台任务逐项清算 | 后台任务清单存在且逐项列明终态（completed/done/stopped/exited/terminated/failed/killed/not_found），无 running/pending/未知项；除 not_found 外 `task_id` 须与可用且格式正确的账本勾稽存在 |
 | G3 | 在飞任务/队列/账本逐项核对 | 队列与账本逐行可解析、`task_id` 无重复；队列每个 `task_id` 都能在账本中找到且 `status` 一致 |
 | G4 | 队列/账本格式与完整性 | JSONL 每行对象含非空 `task_id` 与 `status`，无坏行、无重复 ID |
 | G5 | 残单分类 | 非终态（不在 done/completed/succeeded/cancelled/archived）的队列/账本条目逐项带分类：可续（resume）/ 需人工（human）/ 作废（void）或中文等价 |
@@ -59,7 +59,7 @@ G7 要求接管方先看现势（远端状态、本地树、账本、在飞任�
 
 ## 调度锚点核验
 
-- 每条计划/调度项必须带有效期锚点：`validFrom` 与 `validUntil`（ISO 8601），字段名可通过参数/契约注入。
+- 每条计划/调度项必须带有效期锚点：`validFrom` 与 `validUntil`（ISO 8601）；字段名以项目契约/CLI 参数为准，脚本按此默认约定校验。
 - 当前时间早于 `validFrom`（未生效）或晚于 `validUntil`（已过期）时：**不执行该计划并报告**，不得无锚点执行或忽略过期。
 - 锚点缺失、格式非法或时间不可解析按异常处理；修复锚点后重新预检。
 - 计划变更必须走 append-only 记录，不原地改写旧计划锚点来“续命”。
